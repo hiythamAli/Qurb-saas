@@ -1,0 +1,7 @@
+/dist/
+/next-qurb/node_modules/
+/next-qurb/.next/
+/next-qurb/out/
+/next-qurb/.env*
+!/next-qurb/.env.example
+/next-qurb/*.tsbuildinfo
