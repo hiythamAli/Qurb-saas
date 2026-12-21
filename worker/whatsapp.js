@@ -60,7 +60,7 @@ async function sendWA(env,row,settings,i) {
   try {token=await openToken(conn.secret,env.QURB_VAULT_KEY,row.id);templates=await approvedTemplates(conn.waba,token);}
   catch {return fail('تعذّر التحقق من القالب وصلاحيات Meta.',422);}
   if(!templates.some(t=>t.name===cached.name && t.language===cached.language && t.body===cached.body)) return fail('تغيّر قالب Meta. أعد مزامنة الرقم وراجع النص.',409);
-  const now=Date.now(),[predicate,args]=audienceSql(c.audience,settings,now);
+  const now=Date.now(),[predicate,args]=audienceSql(c.audience,settings,now,row.id);
   const filter="merchant=? AND id=? AND json_extract(profile,'$.wa.verified')=1 AND json_extract(profile,'$.wa.sender')=? AND "+predicate;
   const [reserved,recipient]=await db.batch([
     query(db,`INSERT OR IGNORE INTO wa_delivery(merchant,member,campaign,status,created) SELECT merchant,id,?,'pending',? FROM ticket WHERE `+filter,c.id,now,row.id,i.member,conn.sender,...args),

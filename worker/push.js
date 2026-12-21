@@ -97,7 +97,7 @@ async function publishPush(env,row,settings,input,scheduled=false) {
   const c=settings.campaigns.find(item=>item.id===input.id);
   if(!env.QURB_PUSH_JWK) return fail('إشعارات الجوال غير مهيّأة.',503);
   if(!c||c.channel!=='push'||c.status!==(scheduled?'scheduled':'draft')||input.confirm!==true) return fail('راجع مسودة إشعار الجوال.',409);
-  const now=Date.now(),[predicate,args]=audienceSql(c.audience,settings,now);
+  const now=Date.now(),[predicate,args]=audienceSql(c.audience,settings,now,row.id);
   const batch=crypto.randomUUID();c.status='published';c.batch=batch;
   const result=await env.DB.batch([
     query(env.DB,'UPDATE merchant SET settings=?,revision=revision+1 WHERE id=? AND revision=?',JSON.stringify(settings),row.id,input.revision),

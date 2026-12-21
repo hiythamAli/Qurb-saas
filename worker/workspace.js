@@ -26,7 +26,7 @@ function effectiveDesign(design,sub) {
   return design && sub.active==='free' ? {...design,theme:'atlas'} : design;
 }
 function validDesign(d) {
-  return d && ['atlas','atelier','pulse','bloom','press'].includes(d.theme) && typeof d.color==='string' && /^(#[a-f0-9]{6})?$/i.test(d.color)
+  return d && (d.stamp===undefined||[...symbolIds,'square','coffee','scissors','bread','burger','leaf','bag','star','gift'].includes(d.stamp)) && [...designIds,'atlas','atelier','pulse','bloom','press'].includes(d.theme) && typeof d.color==='string' && /^(#[a-f0-9]{6})?$/i.test(d.color)
     && textValue(d.title,46,0) && textValue(d.subtitle,100,0) && typeof d.logo==='string' && d.logo.length<=7600
     && (d.logo==='' || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.logo));
 }
@@ -40,7 +40,19 @@ async function removeTicket(db,id,member) {
   ]);
   return result[0].meta.changes;
 }
-function audienceSql(a,settings,now) {
+function audienceSql(a,settings,now,shop) {
+  if (a==='nearReward' || a==='readyReward') {
+    // Only confirmed visits/purchases count, using the same spent/cut calculation as the wallet.
+    const target="CAST(json_extract(r.value,'$.target') AS INTEGER)";
+    const progress=`CASE WHEN json_extract(r.value,'$.kind')='visits' THEN coalesce(json_extract(profile,'$.verifiedVisits'),0)
+      ELSE max(0,coalesce(json_extract(profile,'$.purchases'),0)-${target}*(SELECT count(*) FROM json_each(?) AS rd WHERE json_extract(rd.value,'$.memberId')=json_extract(profile,'$.id') AND json_extract(rd.value,'$.rewardId')=json_extract(r.value,'$.id'))) END
+      -${target}*(SELECT count(*) FROM reward_coupon rc WHERE rc.merchant=? AND rc.member=json_extract(profile,'$.id') AND rc.reward=json_extract(r.value,'$.id'))`;
+    const condition=a==='nearReward'?`BETWEEN max(1,${target}-2) AND ${target}-1`:`>= ${target}`;
+    return [`EXISTS(SELECT 1 FROM json_each(?) AS r WHERE json_extract(r.value,'$.kind') IN ('visits','purchases') AND (${progress}) ${condition})`,[JSON.stringify(settings.rewards),JSON.stringify(settings.redemptions),shop]];
+  }
+  if (a==='nearby' && !coordinates(settings.lat,settings.lon)) return ['0',[]];
+  if (a==='new') return ["json_extract(profile,'$.joined')>=?",[now-7*86400000]];
+  if (a==='returning') return ["coalesce(json_extract(profile,'$.verifiedVisits'),0)>=2",[]];
   if (a==='nearby') return ["json_extract(profile,'$.branch')=? AND json_extract(profile,'$.locationTime')>? AND json_extract(profile,'$.distance')+json_extract(profile,'$.locationAccuracy')<=?",[branchKey(settings),now-locationWindow,settings.radius]];
   if (a==='birthdays') return ["substr(json_extract(profile,'$.birthday'),6)=?",[localDate().slice(5)]];
   if (a==='inactive') return ["coalesce(json_extract(profile,'$.lastVisit'),json_extract(profile,'$.joined'))<=?",[now-month]];
@@ -49,7 +61,7 @@ function audienceSql(a,settings,now) {
 async function publishCard(db,row,settings,input,scheduled=false) {
   const c=settings.campaigns.find(item=>item.id===input.id);
   if (!c || c.channel!=='card' || c.status!==(scheduled?'scheduled':'draft')) return fail('هذه المسودة غير متاحة للنشر.',409);
-  const batchId=crypto.randomUUID(), now=Date.now(), [predicate,args]=audienceSql(c.audience,settings,now);
+  const batchId=crypto.randomUUID(), now=Date.now(), [predicate,args]=audienceSql(c.audience,settings,now,row.id);
   c.status='published';c.batch=batchId;
   const result=await db.batch([
     query(db,'UPDATE merchant SET settings=?, revision=revision+1 WHERE id=? AND revision=?',JSON.stringify(settings),row.id,input.revision),

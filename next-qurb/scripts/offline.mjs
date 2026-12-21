@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-const routes=['/cashier/','/wallet/'];
+const routes=['/wallet/'];
 const files=readdirSync('out',{recursive:true}).map(String)
 const assets=new Set(routes.map(x=>'/preview'+x))
 for(const route of routes){

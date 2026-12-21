@@ -51,10 +51,11 @@ function qrRequire(path) {
   return moduleCache[key].exports;
 }
 
-function qrImage(id, origin) {
+function qrImage(id, origin) {return qrSvg(new URL('/?join=' + id, origin).href);}
+function qrSvg(payload) {
   const QR = qrRequire('index');
   const qr = new QR(-1, qrRequire('QRErrorCorrectLevel').M);
-  qr.addData(new URL('/?join=' + id, origin).href);
+  qr.addData(payload);
   qr.make();
   const size = qr.getModuleCount();
   const path = [];
@@ -76,7 +77,7 @@ async function saveSettings(db, row, settings, revision) {
 
 function validCampaign(c) {
   return textValue(c.name, 80) && textValue(c.offer, 240) && textValue(c.code, 20, c.channel==='push' ? 0 : 1)
-    && ['nearby', 'all', 'birthdays', 'inactive'].includes(c.audience) && ['card', 'push', 'whatsapp', 'sms'].includes(c.channel);
+    && ['nearby', 'all', 'birthdays', 'inactive', 'new', 'returning', 'nearReward', 'readyReward'].includes(c.audience) && ['card', 'push', 'whatsapp', 'sms'].includes(c.channel);
 }
 
 function validReward(r) {
@@ -97,7 +98,7 @@ async function merchantApi(request, env, url) {
   if(url.pathname==='/api/inbox') return request.method==='GET' ? json({notices:(await inboxQuery(db,row.id,'merchant')).results}) : fail('طريقة غير مدعومة.',405);
   if (url.pathname === '/api/qr') {
     if (request.method !== 'GET') return json({error: 'طريقة الطلب غير مدعومة.'}, 405);
-    if (!settings.name || !coordinates(settings.lat, settings.lon)) return json({error: 'أكمل إعداد الفرع لتفعيل رمز الولاء.'}, 409);
+    if (!settings.name) return json({error: 'أكمل إعداد الفرع لتفعيل رمز الولاء.'}, 409);
     return qrImage(row.id, origin || url.origin);
   }
   if (request.method === 'GET') {
@@ -113,8 +114,8 @@ async function merchantApi(request, env, url) {
     }
     case 'design': {
       if (!validDesign(input.design)) return fail('راجع حقول تصميم البطاقة.');
-      const {theme,color,title,subtitle,logo}=input.design;
-      settings.design={theme,color,title,subtitle,logo};
+      const {theme,color,title,subtitle,logo,stamp='square'}=input.design;
+      settings.design={theme,color,title,subtitle,logo,stamp};
       const result=await query(db,`UPDATE merchant SET settings=?, revision=revision+1 WHERE id=? AND revision=?
         AND (?='atlas' OR EXISTS(SELECT 1 FROM subscription WHERE merchant=? AND active IN ('growth','pro') AND expires>?))`,
         JSON.stringify(settings),row.id,input.revision,theme,row.id,Date.now()).run();
@@ -150,8 +151,8 @@ async function merchantApi(request, env, url) {
     case 'configure': {
       const {name, category, branchName, lat, lon, radius} = input;
       if (!textValue(name, 80) || !textValue(category, 80) || !textValue(branchName, 80) ||
-        !coordinates(lat, lon) || !Number.isInteger(radius) || radius < 50 || radius > 5000) {
-        return json({error: 'أكمل بيانات النشاط واختر موقعًا ونطاقًا من 50 إلى 5000 متر.'}, 400);
+        !(coordinates(lat, lon) || (lat === null && lon === null)) || !Number.isInteger(radius) || radius < 50 || radius > 5000) {
+        return json({error: 'أكمل بيانات النشاط وتحقق من الموقع الاختياري والنطاق.'}, 400);
       }
       if (input.logo !== undefined) {
         const design={theme:'atlas',color:'',title:'',subtitle:'',...settings.design,logo:input.logo};
@@ -163,10 +164,16 @@ async function merchantApi(request, env, url) {
         if(!validReward(reward)) return fail('راجع اسم المكافأة وعدد الأختام.');
         settings.rewards.unshift({...reward,id:crypto.randomUUID(),day:localDate()});
       }
+      if(!settings.name&&input.initialStamp){
+        const d={theme:'atlas',color:'',title:'',subtitle:'',logo:'',...settings.design,stamp:input.initialStamp};
+        if(!validDesign(d))return fail('اختر ختمًا من المكتبة.');
+        settings.design=d;
+      }
       const startTrial=input.startTrial===true && !settings.name && !settings.trialEnds;
       Object.assign(settings, {name: name.trim(), category: category.trim(), branchName: branchName.trim(), lat, lon, radius});
       if(startTrial){
         const ends=Date.now()+month;
+        if(designIds.includes(input.initialTheme))settings.design={...settings.design,theme:input.initialTheme};
         settings.trialEnds=ends;
         const results=await db.batch([
           query(db,'UPDATE merchant SET settings=?,revision=revision+1 WHERE id=? AND revision=?',JSON.stringify(settings),row.id,input.revision),
@@ -200,7 +207,7 @@ async function ticketApi(request, env, url) {
   const row = await query(db, 'SELECT settings FROM merchant WHERE id=?', id).first();
   if (!row) return json({error: 'رابط تذكرة الولاء غير متاح. استخدم رمز النشاط الحالي.'}, 404);
   const settings = readSettings(row);
-  const configured = Boolean(settings.name && coordinates(settings.lat, settings.lon));
+  const configured = Boolean(settings.name);
   const preview = url.searchParams.has('preview');
   const token = preview ? null : request.headers.get('X-Ticket-Key');
   const readMember = async () => {
@@ -208,6 +215,10 @@ async function ticketApi(request, env, url) {
     return ticket ? JSON.parse(ticket.profile) : null;
   };
   let member = uuid(token) ? await readMember() : null;
+  if(request.method==='GET' && url.searchParams.get('qr')==='1'){
+    if(preview||!configured||!member||!uuid(member.id)) return fail('فعّل بطاقتك أولًا.',401);
+    return qrSvg('QURB1:'+id+':'+member.id);
+  }
   if (request.method === 'POST') {
     if (preview || !configured) return json({error: 'هذه التذكرة غير متاحة للتفعيل.'}, 409);
     const input = await request.json();
@@ -268,6 +279,7 @@ async function ticketApi(request, env, url) {
           changes = locationFields;
           break;
         case 'location':
+          if (!coordinates(settings.lat, settings.lon)) return fail('لم يحدد النشاط موقع الفرع بعد.',409);
           if (!coordinates(input.lat, input.lon) || !Number.isFinite(input.accuracy) || input.accuracy < 0) {
             return json({error: 'تعذّر قراءة موقع الجهاز بدقة كافية.'}, 400);
           }
@@ -289,7 +301,7 @@ async function ticketApi(request, env, url) {
   const sub=await query(db,'SELECT active,expires FROM subscription WHERE merchant=?',id).first();
   const device=member && await query(db,'SELECT consent_at FROM push_device WHERE merchant=? AND member=?',id,member.id).first();
   return json({coupons:member?await getCoupons(db,id,member.id):[], pushKey:pushPublicKey(env),pushConsent:Boolean(device),design:effectiveDesign(settings.design,subscriptionView(sub)),chatNumber:settings.chatNumber || '', whatsapp:conn?.display || null,waProof,notices:member?(await inboxQuery(db,id,member.id)).results:[],name: settings.name || 'النشاط المحلي', branchName: settings.branchName || 'الفرع الرئيسي', configured,
-    radius: settings.radius, rewards: settings.rewards, members: member ? [memberView(member, settings)] : [],
+    locationEnabled:coordinates(settings.lat,settings.lon), radius: settings.radius, rewards: settings.rewards, members: member ? [memberView(member, settings)] : [],
     redemptions: settings.redemptions.filter(entry => entry.memberId === member?.id)});
 }
 
@@ -298,6 +310,12 @@ export default {
     const url = new URL(request.url);
     env={...env,DB:env.DB,QURB_ORIGIN:env.QURB_ORIGIN || url.origin};
     try {
+      if(['GET','HEAD'].includes(request.method)){
+        const canonical={'/preview/dashboard':'/app','/preview/dashboard/':'/app','/preview/studio':'/app#design','/preview/studio/':'/app#design','/preview/cashier':'/app#stamp','/preview/cashier/':'/app#stamp','/landing.html':'/preview/'};
+        const choice=url.searchParams.get('template');
+        if(/^\/preview\/studio\/?$/.test(url.pathname)&&designIds.includes(choice))return Response.redirect(new URL('/app?template='+choice+'#design',url.origin).href,302);
+        if(Object.hasOwn(canonical,url.pathname))return Response.redirect(new URL(canonical[url.pathname],url.origin).href,302);
+      }
       if((request.method==='GET'||request.method==='HEAD') && !(url.pathname==='/'&&(url.searchParams.has('join')||url.searchParams.has('checkout')))){
         const path=Object.hasOwn(nextExport,url.pathname)?url.pathname:url.pathname+'/';
         if(Object.hasOwn(nextExport,path)){
@@ -335,9 +353,10 @@ export default {
         const entry=uuid(id)?'/?join='+id:'/';
         return Response.json({id:entry,start_url:entry,scope:'/',name:'قُرب | تذكرة الولاء',short_name:'قُرب',lang:'ar',dir:'rtl',display:'standalone',background_color:'#f2f2eb',theme_color:'#103c32',icons:[192,512].map(n=>({src:'/app-icon-'+n+'.png',sizes:n+'x'+n,type:'image/png',purpose:'any'}))},{headers:{'Content-Type':'application/manifest+json',...noCache}});
       }
+      if(url.pathname==='/' && !url.searchParams.has('join') && !url.searchParams.has('checkout') && ['GET','HEAD'].includes(request.method)) return Response.redirect(new URL('/preview/'+url.search,url.origin).href,302);
       if(url.pathname==='/app' && !request.headers.get('oai-authenticated-user-id')){
         const login=new URL('/signin-with-chatgpt',url.origin);
-        login.searchParams.set('return_to','/app'+(url.searchParams.get('trial')==='1'?'?trial=1':''));
+        login.searchParams.set('return_to','/app'+(designIds.includes(url.searchParams.get('template'))?'?template='+url.searchParams.get('template')+'#design':url.searchParams.get('trial')==='1'?'?trial=1':url.searchParams.get('setup')==='1'?'?setup=1':''));
         return Response.redirect(login.href,302);
       }
       if(url.pathname==='/app') url.pathname='/index.html';

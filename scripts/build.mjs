@@ -1,5 +1,8 @@
+import {catalog,license} from './catalog.mjs';
 import fs from 'node:fs';
 const assets = Object.fromEntries(fs.readdirSync('web').map(name => ['/'+name, fs.readFileSync('web/'+name,/\.(webp|png)$/.test(name)?'base64':'utf8')]));
+assets['/card-design.js']='/* '+license+' */\nconst QurbCatalog='+JSON.stringify(catalog)+';\n'+assets['/card-design.js'];
+assets['/scan.js']='/* '+fs.readFileSync('next-qurb/node_modules/jsqr/LICENSE','utf8').replaceAll('*/','* /')+' */\n'+fs.readFileSync('next-qurb/node_modules/jsqr/dist/jsQR.js','utf8');
 assets['/'] = assets['/index.html'];
 const qr = Object.fromEntries(fs.readdirSync('vendor').filter(name=>name.endsWith('.js')).map(name=>[
   name.slice(0,-3), '(module,exports,require)=>{'+fs.readFileSync('vendor/'+name,'utf8')+'\n}'
@@ -8,7 +11,7 @@ const modules = '{'+Object.entries(qr).map(([name, body])=>JSON.stringify(name)+
 fs.mkdirSync('dist/server',{recursive:true});
 fs.mkdirSync('dist/.openai',{recursive:true});
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
-fs.writeFileSync('dist/server/index.js','const assets='+JSON.stringify(assets)+';\nconst qrModules='+modules+';\n'+['workspace','whatsapp','checkout','rewards','push','index'].map(name => fs.readFileSync('worker/'+name+'.js','utf8')).join('\n'));
+fs.writeFileSync('dist/server/index.js','const designIds='+JSON.stringify(catalog.art.map(x=>x.id))+';const symbolIds='+JSON.stringify(Object.keys(catalog.symbols))+';const assets='+JSON.stringify(assets)+';\nconst qrModules='+modules+';\n'+['workspace','whatsapp','checkout','rewards','push','index'].map(name => fs.readFileSync('worker/'+name+'.js','utf8')).join('\n'));
 
 // Serve exported Next pages alongside existing merchant and customer entry points.
 const exportRoot='next-qurb/out';

@@ -1,16 +1,21 @@
 'use client'
-import {useState,useEffect} from 'react'
-import {Shell} from '@/components/shell'
-import {members,demoEntries,balance} from '@/lib/demo'
-import {configured,cloud} from '@/lib/cloud'
-import {service} from '@/lib/service'
-import {change,read} from '@/lib/local'
-export default function Wallet(){const [id,setId]=useState('Q-4101'),[count,setCount]=useState(0),[qr,setQR]=useState(''),[msg,message]=useState(''),[expires,until]=useState(0),[wallets,setWallets]=useState<{id:string}[]>([])
- useEffect(()=>{if(!configured)return;service('bootstrap').then(d=>{setWallets(d.wallets||[]);setId(d.wallets?.[0]?.id||'')}).catch(e=>message(e.message))},[])
- useEffect(()=>{let active=true;async function refresh(){
- let token=id
- if(!configured){const value=balance(await demoEntries(),id);if(active)setCount(value)}
- else{if(!id||id.startsWith('Q-'))return;const session=(await (await cloud()).auth.getSession()).data.session;if(!session)throw Error('سجّل دخولك لفتح البطاقة');const key='card:'+session.user.id+':'+id;const data=navigator.onLine?await service('issue',{wallet_id:id}):await read<{card_token:string;expires_at:string}>(key);if(!data)throw Error('افتح البطاقة مرة أثناء الاتصال');if(navigator.onLine)await change(key,()=>data);const exp=JSON.parse(atob(data.card_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000;if(active)until(exp);if(exp<=Date.now())throw Error('انتهت صلاحية رمز المسح. اتصل لتجديده.');token=data.card_token}
- const q=await (await import('qrcode')).toDataURL(token,{margin:3,width:280});if(active){setQR(q);message('')}
- }const load=()=>refresh().catch(e=>{if(active){message(e.message);setQR('')}});load();const timer=setInterval(load,60000);return()=>{active=false;clearInterval(timer)}},[id])
- return <Shell title="محفظتي">{!configured&&<p className="q-notice">بطاقات تدريب مرتبطة بالكاشير على هذا الجهاز.</p>}<label>اختر بطاقة<select value={id} onChange={e=>setId(e.target.value)}>{(configured?wallets.map(w=>({id:w.id,name:w.id})):members).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><article className="q-cardface"><small>{configured?'بطاقة العميل':'مخبز الحارة · بطاقة تدريب'}</small><h2>{configured?'اعرض الرمز للكاشير':members.find(m=>m.id===id)?.name}</h2>{!configured&&<><p>الرصيد {count} · {Math.floor(count/10)} مكافآت متاحة</p><progress max={10} value={Math.min(count,10)}/></>}{qr&&<p><img src={qr} alt="رمز مسح البطاقة" width="200" height="200"/></p>}{expires>0&&<small>صالح حتى {new Date(expires).toLocaleTimeString('ar')}</small>}</article><p role="status">{msg}</p></Shell>}
+import {useEffect,useState} from 'react'
+type Entry={id:string,name:string,updated:number,image:Blob}
+function Card({entry,remove}:{entry:Entry,remove:()=>void}){
+ const [url,set]=useState('')
+ useEffect(()=>{const src=URL.createObjectURL(entry.image);set(src);return()=>URL.revokeObjectURL(src)},[entry])
+ return <article>{url&&<img src={url} width="900" height="1230" alt={'بطاقة '+entry.name+' ورمز العضوية'} />}<p>محفوظة في {new Date(entry.updated).toLocaleDateString('ar-EG')} · الرصيد وقت الحفظ</p><div><a href={'/?join='+entry.id}>فتح البطاقة وتحديثها</a><button onClick={remove}>إزالة من الجهاز</button></div></article>
+}
+export default function Wallet(){
+ const [items,set]=useState<Entry[]>([]),[message,status]=useState('جارٍ فتح المحفظة…')
+ useEffect(()=>{const request=indexedDB.open('qurb-passes',1)
+ request.onupgradeneeded=()=>request.result.createObjectStore('cards',{keyPath:'id'})
+ request.onerror=()=>status('تعذّر الوصول إلى تخزين الجهاز.')
+ request.onsuccess=()=>{const q=request.result.transaction('cards').objectStore('cards').getAll()
+ q.onsuccess=()=>{set(q.result.sort((a,b)=>b.updated-a.updated));status('امسح رمز المتجر ثم اختر «حفظ بطاقتي» لتظهر هنا.');request.result.close()}}
+ },[])
+ function remove(id:string){if(!confirm('إزالة النسخة المحفوظة من هذا الجهاز؟ يبقى رصيدك لدى المتجر.'))return
+ const r=indexedDB.open('qurb-passes',1);r.onsuccess=()=>{const t=r.result.transaction('cards','readwrite');t.objectStore('cards').delete(id);t.oncomplete=()=>{set(a=>a.filter(x=>x.id!==id));r.result.close()}}}
+ return <main className="passbook"><a href="/preview/">قُرب</a><h1>محفظتي</h1>{!items.length?<p>{message}</p>:<><p>أظهر الرمز للكاشير حتى بدون إنترنت. افتح البطاقة عند الاتصال لمراجعة الرصيد واستلام المكافآت.</p><section>{items.map(entry=><Card key={entry.id} entry={entry} remove={()=>remove(entry.id)}/>)}</section></>}
+ <style>{'.passbook{max-width:1100px;margin:auto;padding:36px 5%;line-height:1.65}.passbook h1{font-size:40px;margin:16px 0}.passbook section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:24px}.passbook article{max-width:430px}.passbook img{width:100%;height:auto;border-radius:26px}.passbook article div{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.passbook article p{margin:12px 0}.passbook a{display:inline-flex;background:#123d2e;color:#e4ffbc;padding:10px 18px;border-radius:15px}.passbook button{min-height:44px}'}</style></main>
+}

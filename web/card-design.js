@@ -8,7 +8,21 @@ window.QurbCards = (() => {
     {id: 'bloom', label: 'بتلة', detail: 'جمال وعناية', color: '#b06c81', base: '#f7e6e6', highlight: '#774857', title: 'بطاقة العناية', subtitle: 'زياراتك ومكافآتك في مكان واحد.'},
     {id: 'press', label: 'مطبعة', detail: 'مطاعم ومقاهٍ', color: '#3555af', base: '#eee9d9', highlight: '#3555af', title: 'تذكرة الولاء', subtitle: 'احتفظ بتذكرتك لزيارتك المقبلة.'}
   ];
-  const defaults = Object.freeze({theme: 'atlas', color: '', title: '', subtitle: '', logo: ''});
+  const stamps={
+    square:['قُرب','<rect x="3" y="3" width="18" height="18" rx="4"/><rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10" y="10" width="4" height="4" rx="1"/>'],
+    coffee:['كوب قهوة','<path d="M4 8h13v6a6.5 6.5 0 0 1-13 0V8Zm13 1h2a3 3 0 0 1 0 6h-2M3 21h16M8 2v3m4-3v3"/>'],
+    scissors:['مقص','<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/>'],
+    bread:['خبز','<path d="M3 17c0-5 4-11 11-13 4-1 7 1 7 5 0 7-7 12-14 12-3 0-4-2-4-4Zm5-6 3 3m1-7 3 3m1-5 2 2"/>'],
+    burger:['برغر','<path d="M3 10a9 9 0 0 1 18 0H3Zm0 4h18M4 17h16v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-1Zm4-10h.1m4-1h.1m4 1h.1"/>'],
+    leaf:['ورقة','<path d="M4 20c1-4 5-8 11-11M4 20C-1 4 15 3 21 3c0 8-1 21-17 17Z"/>'],
+    bag:['حقيبة','<rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>'],
+    star:['نجمة','<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z"/>'],
+    gift:['هدية','<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9m-7-4v13m0-13H8a2.5 2.5 0 1 1 2.4-3.2L12 8Zm0 0h4a2.5 2.5 0 1 0-2.4-3.2L12 8Z"/>']
+  };
+  themes.push(...QurbCatalog.art);
+  for(const [key,entry] of Object.entries(QurbCatalog.symbols))if(!Object.hasOwn(stamps,key))stamps[key]=entry;
+  const stampIcon=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+stamps[id][1]+'</svg>';
+  const defaults = Object.freeze({theme: 'atlas', color: '', title: '', subtitle: '', logo: '', stamp:'square'});
   const themeById = new Map(themes.map(theme => [theme.id, theme]));
   const hex = /^#[\da-f]{6}$/i;
   const logoMime = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -20,6 +34,7 @@ window.QurbCards = (() => {
     const value = design || {};
     return {
       theme: themeById.has(value.theme) ? value.theme : defaults.theme,
+      stamp:Object.hasOwn(stamps,value.stamp)?value.stamp:defaults.stamp,
       color: hex.test(value.color) ? value.color : '',
       title: String(value.title ?? '').trim().slice(0, 46),
       subtitle: String(value.subtitle ?? '').trim().slice(0, 100),
@@ -29,7 +44,7 @@ window.QurbCards = (() => {
 
   function palette(design, theme) {
     const accent = design.color || theme.color;
-    return '--card-accent:' + accent + ';--card-base:' + theme.base + ';--card-highlight:' + theme.highlight;
+    return (theme.art?'--art:url('+theme.art+');':'')+'--card-accent:' + accent + ';--card-base:' + theme.base + ';--card-highlight:' + theme.highlight;
   }
 
   function logo(design, name) {
@@ -40,16 +55,15 @@ window.QurbCards = (() => {
 
   const number = n => new Intl.NumberFormat('ar-EG').format(n);
   const scissors = '<svg class="tear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/></svg>';
-  function stampGrid(total, count, fresh) {
-    const dot=(i)=>'<span class="qc-stamp '+(i<count?'ink ':'')+(fresh && i===count-1?'fresh':'')+'" aria-hidden="true">'+
-      (i<count?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m5 12 4.5 4.5L19 7"/></svg>':number(i+1))+'</span>';
+  function stampGrid(total, count, fresh, stamp) {
+    const dot=(i)=>'<span class="qc-stamp qc-symbol '+(i<count?'ink ':'')+(fresh && i===count-1?'fresh':'')+'" aria-hidden="true">'+stampIcon(stamp)+'</span>';
     return '<div class="qc-stamps" role="img" aria-label="'+number(count)+' من '+number(total)+'">'+Array.from({length:total},(_,i)=>dot(i)).join('')+'</div>';
   }
-  function stampSection(model) {
+  function stampSection(model,stamp) {
     if(!model) return '';
     const {name,total,count,action,unit,ready,fresh,selector=''}=model;
     return '<div class="qc-program">'+selector+'<div class="qc-reward-head"><div><small>المكافأة</small><h3>'+escape(name)+'</h3></div><b class="qc-count">'+number(count)+' <em>/ '+number(total)+'</em></b></div>'+
-      stampGrid(total,count,fresh)+'<p class="qc-balance">'+(ready?'اكتملت الأختام': 'باقي '+number(total-count)+' '+escape(unit||'أختام'))+'</p></div>'+
+      stampGrid(total,count,fresh,stamp)+'<p class="qc-balance">'+(ready?'اكتملت الأختام': 'باقي '+number(total-count)+' '+escape(unit||'أختام'))+'</p></div>'+
       '<div class="qc-tear"><span>'+scissors+'</span></div><div class="qc-stub"><div><small>قسيمة المكافأة</small><strong>'+escape(name)+'</strong></div>'+
       '<button type="button" '+(ready&&action?'data-action="'+action+'"':'disabled')+'>'+scissors+'قصّ القسيمة</button></div>';
   }
@@ -62,18 +76,18 @@ window.QurbCards = (() => {
     return '<section class="qc-card qc-'+theme.id+'" dir="rtl" style="'+palette(design,theme)+'">'+
       '<header class="qc-face"><div class="qc-head">'+logo(design,name)+'<div class="qc-merchant"><strong>'+escape(name||'اسم النشاط')+'</strong><small>'+escape(branch||'الفرع الرئيسي')+'</small></div></div>'+
       '<div class="qc-copy"><'+(preview?'h3':'h1')+'>'+escape(design.title||theme.title)+'</'+(preview?'h3':'h1')+'><p>'+escape(design.subtitle||theme.subtitle)+'</p></div></header>'+
-      '<div class="qc-paper">'+stampSection(model)+(serial?'<div class="qc-serial"><span>رقم العضوية</span><b dir="ltr">'+escape(serial)+'</b></div>':'')+
+      '<div class="qc-paper">'+stampSection(model,design.stamp)+(serial?'<div class="qc-serial"><span>رقم العضوية</span><b dir="ltr">'+escape(serial)+'</b></div>':'')+
       (!member&&claimButton?'<div class="qc-claim">'+claimButton+'</div>':'')+'</div></section>';
   }
   function thumbnail(theme) {
-    return '<span class="qc-thumb qc-'+theme.id+'" aria-hidden="true"><span></span></span>';
+    return '<span class="qc-thumb qc-'+theme.id+'" style="'+palette({},theme)+'" aria-hidden="true"><span>'+stampIcon(theme.stamp||'square')+'</span></span>';
   }
   function editor(rawDesign, {name = '', branch = '', paid = false} = {}) {
     const design = normalize(rawDesign);
     const theme = themeById.get(design.theme);
     return '<form id="card-design-form" class="qc-editor" data-brand="' + escape(name) + '" data-branch="' + escape(branch) +
-      '"><section class="card qc-themes"><fieldset><legend>قالب البطاقة</legend><div class="qc-themes-grid">' +
-      themes.map(item => '<label class="qc-choice"><input type="radio" name="theme" value="' + item.id + '"' +
+      '"><section class="card qc-themes"><fieldset><legend>مجموعة التصاميم · '+number(themes.length)+'</legend><div class="filterbar">'+['الكل',...new Set(themes.map(x=>x.detail))].map((s,i)=>'<button type="button" data-sector="'+s+'" aria-pressed="'+(!i)+'">'+s+'</button>').join('')+'</div><div class="qc-themes-grid">' +
+      themes.map(item => '<label class="qc-choice" data-kind="'+item.detail+'"><input type="radio" name="theme" value="' + item.id + '"' +
         (item.id === design.theme ? ' checked' : '') + (!paid && item.id!=='atlas'?' disabled':'') + '><span class="qc-choice-inner">' + thumbnail(item) +
         '<span class="qc-choice-text"><strong>' + item.label + '</strong><small>' + (item.id==='atlas'?'القالب الأساسي':paid?item.detail:'للباقات المدفوعة') +
         '</small></span></span></label>').join('') + '</div></fieldset></section>' +
@@ -83,19 +97,20 @@ window.QurbCards = (() => {
       '<div class="qc-color-tools"><label class="qc-picker"><input name="colorPicker" type="color" value="' + (design.color || theme.color) +
       '" aria-label="اختر لون الهوية"><output dir="ltr">' + (design.color || theme.color).toUpperCase() + '</output></label>' +
       '<button type="button" data-card-reset>استعادة لون القالب</button></div><input name="color" type="hidden" value="' + design.color + '"></fieldset>' +
+      '<fieldset class="qc-controls qc-stamp-picker"><legend>ختم النشاط · '+number(Object.keys(stamps).length)+'</legend><select aria-label="تصفية الأختام" data-symbol-filter><option value="">جميع الأختام</option><option value="main">الأساسية</option><option value="food">مأكولات ومشروبات</option><option value="shop">تسوّق</option><option value="style">عناية وأزياء</option><option value="life">أنشطة</option><option value="nature">طبيعة</option><option value="devices">أجهزة</option></select><div class="qc-symbol-grid">'+Object.entries(stamps).map(([id,[label]])=>'<label class="qc-symbol-choice" data-group="'+(stamps[id][2]||'main')+'"><input name="stamp" type="radio" value="'+id+'" '+(id===design.stamp?'checked':'')+'><span>'+stampIcon(id)+'<small>'+label+'</small></span></label>').join('')+'</div></fieldset>'+
       '<fieldset class="qc-controls"><legend>شعار النشاط</legend><div class="qc-logo-tools"><label class="qc-upload"><input name="logoFile" type="file" ' +
       'accept="image/png,image/jpeg,image/webp">اختيار صورة</label><button type="button" data-card-remove' + (design.logo ? '' : ' hidden') +
       '>إزالة الشعار</button></div><small class="muted">PNG أو JPG أو WebP، حتى 3 ميغابايت.</small>' +
       '<input name="logo" type="hidden" value="' + design.logo + '"><p data-card-image-status role="status"></p></fieldset>' +
       '<button class="dark" type="submit">حفظ تصميم البطاقة</button></section>' +
-      '<section class="qc-editor-preview" aria-label="معاينة البطاقة"><div class="qc-preview-heading"><h2>معاينة البطاقة</h2><span>بيانات توضيحية</span></div>' +
-      '<div data-card-preview>' + render(design, {name, branch, member: sampleMember, preview: true}) + '</div></section></form>';
+      '<section class="qc-editor-preview" aria-label="معاينة البطاقة"><div class="qc-preview-heading"><h2>معاينة البطاقة</h2><span>تجربة الأختام</span></div>' +
+      '<div data-card-preview>' + render(design, {name, branch, member: sampleMember, preview: true}) + '</div><div class="test-seals"><button type="button" data-sim="1">جرّب ختمًا</button><button type="button" data-sim="0">إعادة</button></div></section></form>';
   }
 
   function read(form) {
     const fields = form.elements;
     return normalize({theme: fields.theme.value, color: fields.color.value, title: fields.title.value,
-      subtitle: fields.subtitle.value, logo: fields.logo.value});
+      subtitle: fields.subtitle.value, logo: fields.logo.value,stamp:fields.stamp.value});
   }
 
   function redraw(form) {
@@ -108,7 +123,7 @@ window.QurbCards = (() => {
     form.querySelector('output').textContent = fields.colorPicker.value.toUpperCase();
     form.querySelector('[data-card-remove]').hidden = !design.logo;
     form.querySelector('[data-card-preview]').innerHTML = render(design,
-      {name: form.dataset.brand, branch: form.dataset.branch, member: sampleMember, preview: true});
+      {name: form.dataset.brand, branch: form.dataset.branch, member: sampleMember, preview: true,model:{name:form.dataset.reward||'هدية الزيارة العاشرة',total:Number(form.dataset.goal||10),count:Number(form.dataset.count??4),fresh:true,unit:'أختام'}});
   }
 
   function readImage(file) {
@@ -143,7 +158,14 @@ window.QurbCards = (() => {
   document.addEventListener('input', event => {
     const field = event.target;
     const form = field.closest(formSelector);
-    if (!form || !['theme', 'colorPicker', 'title', 'subtitle'].includes(field.name)) return;
+    if (!form || !['theme', 'colorPicker', 'title', 'subtitle', 'stamp'].includes(field.name)) return;
+    if(field.name==='theme'){
+      const next=themeById.get(field.value);
+      if(next.stamp)form.elements.stamp.value=next.stamp;
+      form.elements.color.value='';
+      form.querySelector('[data-symbol-filter]').value='';
+      form.querySelectorAll('[data-group]').forEach(x=>x.hidden=false);
+    }
     if (field.name === 'colorPicker') form.elements.color.value = field.value;
     redraw(form);
   });
@@ -187,5 +209,20 @@ window.QurbCards = (() => {
     }
   });
 
-  return Object.freeze({themes, defaults, normalize, render, editor, read, readImage, sampleMember, number});
+  document.addEventListener('change',e=>{
+    if(e.target.matches('[data-symbol-filter]'))e.target.form.querySelectorAll('[data-group]').forEach(x=>x.hidden=!!e.target.value&&x.dataset.group!==e.target.value);
+  });
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-sector],[data-sim]');if(!btn)return;
+    const f=btn.form;
+    if(btn.hasAttribute('data-sector')){
+      f.querySelectorAll('[data-sector]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+      f.querySelectorAll('[data-kind]').forEach(x=>x.hidden=btn.dataset.sector!=='الكل'&&btn.dataset.sector!==x.dataset.kind);
+      f.querySelector('.qc-themes-grid').scrollTop=0;
+    }else{
+      const n=Number(f.dataset.count??4),goal=Number(f.dataset.goal||10);
+      f.dataset.count=btn.dataset.sim==='0'||n===goal?0:n+1;redraw(f);
+    }
+  });
+  return Object.freeze({stampIcon,redraw,themes, defaults, normalize, render, editor, read, readImage, sampleMember, number});
 })();

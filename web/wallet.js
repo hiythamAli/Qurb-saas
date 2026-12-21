@@ -136,3 +136,55 @@ function walletAction(control,action,value,extra) {
     if(modal.open) modal.close();render();
   });return true;
 }
+
+// The exported identifier can select a member, never authenticate a customer.
+async function savePass(){
+  const member=currentMember()
+  if(!member||preview)throw Error('فعّل البطاقة أولًا.')
+  const response=await fetch('/api/ticket?shop='+encodeURIComponent(shop)+'&qr=1',{headers:{'X-Ticket-Key':ticketToken()},cache:'no-store'})
+  if(!response.ok||!response.headers.get('content-type')?.includes('image/svg+xml'))throw Error('تعذر تحميل الرمز. تحقق من الاتصال.')
+  const svg=await response.text(),side=Number(svg.match(/viewBox="0 0 (\d+)/)?.[1])
+  if(!side||side>200)throw Error('تعذر تجهيز الرمز.')
+  const d=QurbCards.normalize(state.design),theme=QurbCards.themes.find(t=>t.id===d.theme)
+  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1230
+  const c=canvas.getContext('2d')
+  const load=async src=>{const im=new Image();im.src=src;await im.decode();return im}
+  c.fillStyle='#fffdf6';c.fillRect(0,0,900,1230);c.fillStyle=theme.base;c.fillRect(0,0,900,370)
+  try{c.drawImage(await load(theme.art||'/art-'+theme.id+'.webp'),0,0,900,370)}catch{}
+  const g=c.createLinearGradient(0,0,900,0);g.addColorStop(0,'#0001');g.addColorStop(1,'#000c');c.fillStyle=g;c.fillRect(0,0,900,370)
+  c.direction='rtl';c.textAlign='right';c.fillStyle='white';c.font='bold 56px sans-serif';c.fillText(state.name,842,144,d.logo?615:785)
+  if(d.logo)try{c.drawImage(await load(d.logo),50,58,128,128)}catch{}
+  c.font='36px sans-serif';c.fillText(d.title||theme.title,842,230,790);c.font='30px sans-serif';c.fillText(state.branchName||'',842,305,790)
+  const model=walletStamp(member,false)
+  c.textAlign='center';c.fillStyle='#143a2a';c.font='bold 40px sans-serif';c.fillText(model?.name||'بطاقة العضوية',450,452,800)
+  if(model){
+    const n=Math.min(model.total,15),gap=Math.min(84,790/n)
+    const mark=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(QurbCards.stampIcon(d.stamp).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ').replace('currentColor','white')))
+    for(let i=0;i<n;i++){
+      const x=450+(i-(n-1)/2)*gap,r=gap*.41
+      c.fillStyle=i<model.count?theme.base:'#bbc6bc';c.beginPath();c.arc(x,522,r,0,Math.PI*2);c.fill();c.drawImage(mark,x-r*.68,522-r*.68,r*1.36,r*1.36)
+    }
+    c.fillStyle='#143a2a';c.font='32px sans-serif';c.fillText(num(model.count)+' من '+num(model.total)+' · وقت الحفظ',450,610)
+  }
+  const size=side*Math.floor(438/side)
+  const qr=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+size+'" height="'+size+'" ')))
+  c.imageSmoothingEnabled=false;c.drawImage(qr,Math.floor((900-size)/2),635,size,size)
+  c.direction='ltr';c.font='bold 36px monospace';c.fillText(ticketNumber(member),450,1120)
+  c.direction='rtl';c.font='26px sans-serif';c.fillText('قُرب   ·   '+new Date().toLocaleDateString('ar-EG')+'   ·   اعرض الرمز عند الكاشير',450,1192)
+  const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+  if(!image)throw Error('تعذر حفظ الصورة.')
+  let saved=false
+  try{
+    await new Promise((resolve,reject)=>{
+      const r=indexedDB.open('qurb-passes',1)
+      r.onupgradeneeded=()=>r.result.createObjectStore('cards',{keyPath:'id'})
+      r.onerror=r.onblocked=reject
+      r.onsuccess=()=>{const t=r.result.transaction('cards','readwrite')
+        t.oncomplete=()=>{r.result.close();resolve()};t.onabort=reject
+        t.objectStore('cards').put({id:shop,name:state.name,updated:Date.now(),image})}
+    });saved=true
+  }catch{}
+  const url=URL.createObjectURL(image)
+  openModal(saved?'حُفظت البطاقة على هذا الجهاز':'بطاقتك جاهزة للتنزيل','<div class="pass-result"><img alt="نسخة البطاقة" src="'+url+'"><a class="button dark" href="'+url+'" download="Qurb.png">تنزيل صورة البطاقة</a>'+(saved?'<a class="button" href="/preview/wallet/">فتح محفظتي</a>':'')+'<small>احفظ الصورة من جديد بعد كل تحديث للرصيد. لا تشارك رمزك مع الآخرين.</small></div>')
+  modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})
+}

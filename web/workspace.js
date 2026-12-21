@@ -114,7 +114,9 @@ function workspaceAction(control,action,value) {
       const r=await api('/api/merchant',{action:'syncCheckout'});await refresh();
       feedback=checkoutMessage(r.state);
     }
-    if(action==='removeSelf') {await updateTicket({action:'deleteTicket',confirm:true});localStorage.removeItem(ticketKey);lastInbox=null;feedback='أُزيلت تذكرتك وسجلها.';}
+    if(action==='removeSelf') {await updateTicket({action:'deleteTicket',confirm:true});localStorage.removeItem(ticketKey);
+      try{const r=indexedDB.open('qurb-passes',1);r.onupgradeneeded=()=>r.result.createObjectStore('cards',{keyPath:'id'});r.onsuccess=()=>{r.result.transaction('cards','readwrite').objectStore('cards').delete(shop);r.result.close()}}catch{}
+      lastInbox=null;feedback='أُزيلت تذكرتك وسجلها.';}
     if(action==='removeOther') {await saveMerchant('deleteMember',{id:value,confirm:true});feedback='أُلغيت بطاقة العضو.';}
     if(action==='offers') await updateTicket({action:'offers',accept:!currentMember().offers});
     if(action==='revokeWA') await updateTicket({action:'waRevoke'});
@@ -172,3 +174,16 @@ setInterval(()=>{if(typeof join!=='undefined' && join && state?.coupons?.some(c=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) pollInbox();});
 
 function checkoutMessage(status){return ({paid:'تم التحقق من الدفع وتفعيل الباقة.',tested:'اكتمل اختبار الدفع.',open:'صفحة الدفع مفتوحة ولم تتأكد دفعة.',none:'لا توجد دفعة معلّقة.',expired:'انتهت صلاحية صفحة الدفع.'})[status] || 'لم يتأكد الدفع.';}
+function journeyRows(members){
+ const n=members.length,started=members.filter(m=>m.verifiedVisits>0).length,returned=members.filter(m=>m.verifiedVisits>1).length
+ const redeemed=new Set([...state.coupons.filter(x=>x.delivered).map(x=>x.member),...state.redemptions.map(x=>x.memberId)])
+ return [['بطاقات مسجّلة',n],['زيارة مؤكّدة',started],['زيارتان مؤكّدتان أو أكثر',returned],['عملاء استلموا مكافأة',members.filter(m=>redeemed.has(m.id)).length]]
+}
+function journeyPanel(members){
+ const rows=journeyRows(members),rate=members.length?num(Math.round(100*rows[2][1]/members.length))+'٪':'—'
+ return '<section class="card journey"><div class="card-head"><div><h2>رحلة العملاء</h2><small>نسبة العودة بين المسجّلين · '+rate+'</small></div>'+button('تنزيل CSV','reportCSV')+'</div>'+rows.map(([name,count])=>'<div class="journey-row"><span>'+name+'</span><strong>'+num(count)+'</strong><progress value="'+count+'" max="'+Math.max(1,members.length)+'"></progress></div>').join('')+'</section>'
+}
+function exportJourney(){
+ const csv=['المؤشر,عدد العملاء',...journeyRows(state.members).map(r=>r.join(','))].join('\r\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Qurb-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}

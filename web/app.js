@@ -31,8 +31,8 @@ const nav = {
   qr: ['رمز الولاء', 'qr'], members: ['الأعضاء', 'people'], campaigns: ['الحملات والعروض', 'send'],
   rewards: ['المكافآت', 'gift'], settings: ['بيانات النشاط', 'store']
 };
-Object.assign(nav,workspaceNav);
-const audiences = {nearby: 'الأعضاء داخل النطاق', all: 'جميع الأعضاء', birthdays: 'أعياد الميلاد اليوم', inactive: 'آخر زيارة قبل 30 يومًا أو أكثر'};
+Object.assign(nav,workspaceNav,{stamp:['المسح والأختام','qr']});
+const audiences = {nearby: 'الأعضاء داخل النطاق', all: 'جميع الأعضاء', birthdays: 'أعياد الميلاد اليوم', inactive: 'آخر زيارة قبل 30 يومًا أو أكثر', new:'انضموا خلال آخر 7 أيام', returning:'عملاء عادوا مرتين أو أكثر (زيارات مؤكدة)', nearReward:'باقي ختم أو ختمان على مكافأة', readyReward:'لديهم مكافأة قابلة للقص'};
 const channels = {push:'إشعار الجوال',card: 'داخل التذكرة', whatsapp: 'واتساب', sms: 'SMS'};
 const channelNotes = {
   push:'يصل إلى الجهاز بعد موافقة العميل. استخدم جميع الأعضاء أو شريحة الغياب للوصول دون مشاركة الموقع.',
@@ -42,9 +42,10 @@ const channelNotes = {
 };
 const matches = {in: 'داخل النطاق', edge: 'قرب الحد · الدقة غير كافية', out: 'خارج النطاق', expired: 'يلزم تحقق جديد', none: 'الموقع غير مشارك'};
 const rewardKinds = {visits: 'زيارات', purchases: 'مشتريات', discount: 'خصم يومي'};
-const categories = ['أزياء وإكسسوارات', 'مطاعم ومقاهٍ', 'تجزئة وبقالة', 'صحة ولياقة', 'تجميل وعناية', 'إلكترونيات', 'خدمات محلية'];
+const categories = ['مقهى','مخبز','حلاق','صالون','مطعم','مكتبة','محل هدايا','صيدلية','مغسلة','ورشة تطريز','أزياء وإكسسوارات', 'مطاعم ومقاهٍ', 'تجزئة وبقالة', 'صحة ولياقة', 'تجميل وعناية', 'إلكترونيات', 'خدمات محلية'];
 const areaCities = {gaza: ['غزة', 31.5017, 34.4668], riyadh: ['الرياض', 24.7136, 46.6753], amman: ['عمّان', 31.9539, 35.9106], cairo: ['القاهرة', 30.0444, 31.2357]};
 let state, joinUrl, map, toastTimer, areaDraft;
+let setupActive=false, stampMember='', cameraStream=null, cameraFrame=0, cameraGeneration=0;
 let page = 'home', setupStep = 1, search = '', simulation = false, previewClaim = false, busy = false;
 let demoRadius, audienceChannel = 'card';
 let branchMessage = '';
@@ -66,7 +67,7 @@ const title = (name, description, extra = '') => '<div class="heading"><div><h1 
 const merchantName = () => esc(state.name || 'نشاطك');
 const branchName = () => esc(state.branchName || 'الفرع الرئيسي');
 const hasPoint = row => Number.isFinite(row.lat) && Number.isFinite(row.lon);
-const configured = () => Boolean(state.name && hasPoint(state));
+const configured = () => Boolean(state.name);
 const ticketNumber = member => 'RQ-' + String(member.id).slice(0, 8).toUpperCase();
 const currentMember = () => state.members[0];
 const match = member => member.match?.expires <= Date.now() ? {status: 'expired'} : (member.match || {status: 'none'});
@@ -122,14 +123,16 @@ function openModal(name, body) {
 }
 
 function navigate(next) {
+  stopCamera();
   if(!configured() && next==='home'){page='home';history.replaceState(null,'','/app'+location.search);render();return;}
   if (!Object.hasOwn(nav,next) || (!configured() && !(next==='admin' && state.admin))) return;
+  if(setupActive && next!=='admin') return;
   if(next==='admin' && !state.admin) return;
   page = next;
   if(next==='admin') loadAdmin().catch(e=>notify(e.message));
   areaDraft = undefined;
   branchMessage = '';
-  search = '';
+  search = '';stampMember='';
   history.replaceState(null, '', '#' + next);
   render();
   window.scrollTo(0, 0);
@@ -150,8 +153,39 @@ function activityFields(values, cta, id) {
   return '<form id="' + id + '" class="form"><label>اسم النشاط<input name="name" maxlength="80" value="' + esc(values.name) + '" placeholder="مثال: دار نسيج" required></label>' +
     '<label>نوع النشاط<input name="category" list="categories" maxlength="80" value="' + esc(values.category) + '" placeholder="اختر أو اكتب نوع نشاطك" required></label><datalist id="categories">' +
     categories.map(value => '<option value="' + esc(value) + '"></option>').join('') + '</datalist>' +
-    (id==='onboard'?'<label>أول مكافأة<input name="firstReward" maxlength="80" value="'+esc(values.firstReward||'')+'" placeholder="مثال: مشروب من اختيارك" required></label><label>عدد الأختام لاستحقاقها<input name="firstTarget" type="number" min="1" max="100" value="'+esc(values.firstTarget||10)+'" required></label><label>شعار النشاط (اختياري)<input type="file" name="brandFile" accept="image/png,image/webp,image/jpeg"></label>':'')+
     '<label>اسم الفرع<input name="branchName" maxlength="80" value="' + esc(values.branchName || 'الفرع الرئيسي') + '" required></label><button class="dark">' + cta + '</button></form>';
+}
+function programFields(values){
+  return '<form id="onboard-program" class="form"><label>اسم المكافأة<input name="firstReward" maxlength="80" value="'+esc(values.firstReward||'')+'" placeholder="مثال: كوب قهوة مجاني" required></label><label>عدد الأختام<input name="firstTarget" type="number" min="1" max="100" value="'+esc(values.firstTarget||10)+'" required></label><div class="q-wizard-actions"><button class="dark">متابعة</button>'+button('تخطي الآن','skipReward')+'</div></form>';
+}
+function logoFields(values){
+  const logo=values.logo||values.design?.logo||'';
+  const gallery=configured()?'':'<label>تصميم بطاقتك خلال التجربة<select name="chosenTheme">'+QurbCards.themes.map(t=>'<option value="'+t.id+'" '+(suggestedDesign(values).theme===t.id?'selected':'')+'>'+t.label+' · '+t.detail+'</option>').join('')+'</select></label><small>تجربة مجانية ٣٠ يومًا. بعد انتهائها يعود القالب الأساسي ما لم تُفعّل باقة مدفوعة.</small>';
+  return '<form id="onboard-logo" class="form">'+gallery+'<label class="q-drop"><span class="q-upload-thumb">'+(logo?'<img src="'+esc(logo)+'" alt="الشعار المختار">':icon('design'))+'</span><strong>ارفع شعار نشاطك</strong><small>PNG أو JPG أو WebP</small><input type="file" name="brandFile" accept="image/png,image/webp,image/jpeg"></label><div class="q-wizard-actions"><button class="dark">متابعة</button>'+button('تخطي الآن','skipLogo')+'</div></form>';
+}
+function suggestedDesign(v){
+  if(configured())return state.design||{};
+  const rules=[[/حلاق|صالون|تجميل/,'mirror'],[/مقه|قهو|كوفي/,'dallah'],[/مخب|فرن|حلوي/,'sesame'],[/مطعم|طعام/,'sufra'],[/أزياء|خياط|ملابس/,'loom'],[/رياض|لياق/,'court'],[/بقال|تجزئة/,'olive'],[/مكتب|قرطا/,'ink'],[/صيدل/,'balm'],[/هدايا|ورد/,'jasmin']];
+  const t=QurbCards.themes.find(x=>x.id===v.chosenTheme)||QurbCards.themes.find(x=>x.id===params.get('template'))||QurbCards.themes.find(x=>x.id===rules.find(([match])=>match.test(v.category))?.[1]);
+  return {theme:t?.id||'atlas',stamp:t?.stamp||'square'};
+}
+function wizardCard(values){
+  const target=Number(values.firstTarget)||10;
+  return '<div class="q-wizard-card">'+QurbCards.render({...suggestedDesign(values),logo:values.logo??state.design?.logo??''},{name:values.name||'اسم نشاطك',branch:values.branchName||'الفرع الرئيسي',member:QurbCards.sampleMember,preview:true,model:{name:values.firstReward||'مكافأتك الأولى',total:target,count:0,ready:false,action:'',unit:'أختام'}})+'</div>';
+}
+function openSetup(){
+  stopCamera();setupActive=true;setupStep=1;areaDraft={...state,logo:state.design?.logo||''};
+  history.replaceState(null,'','/app?setup=1');render();
+}
+async function finishSetup(point){
+  const v=areaDraft||state;
+  if(!v.name||!v.category||!v.branchName) throw new Error('أكمل بيانات النشاط.');
+  const data={name:v.name,category:v.category,branchName:v.branchName,lat:point.lat,lon:point.lon,radius:point.radius,logo:v.logo??state.design?.logo??'',startTrial:false};
+  if(!configured()){
+    const d=suggestedDesign(v);data.initialTheme=d.theme;data.initialStamp=d.stamp;data.startTrial=true;
+  }
+  if(!configured()&&v.firstReward){data.firstReward=v.firstReward;data.firstTarget=Number(v.firstTarget)}
+  await saveMerchant('configure',data);setupActive=false;setupStep=1;areaDraft=undefined;history.replaceState(null,'','/app');navigate('home');notify('تم إعداد نشاطك.');
 }
 
 function areaForm(values, setup) {
@@ -169,38 +203,43 @@ function areaForm(values, setup) {
     '<label>نصف قطر الاستهداف بالمتر<input name="radius" min="50" max="5000" step="1" type="number" value="' + values.radius + '" required></label>' +
     '<div class="actions radius-options" aria-label="أنصاف أقطار مقترحة">' + presets.map(r => button(distanceLabel(r), 'radius:' + r, Number(values.radius) === r ? 'chosen' : '')).join('') + '</div>' +
     '<p class="muted">يُحتسب موقع العميل إذا شاركه من التذكرة خلال آخر 15 دقيقة وسمحت دقته بتحديد القرب.</p>' +
-    '<div class="actions form-actions">' + (setup ? button('الرجوع', 'setupBack') : '') + '<button class="dark">' + (setup ? 'تفعيل برنامج الولاء' : 'حفظ الموقع والنطاق') + '</button></div></form></section></div>';
+    '<div class="actions form-actions">' + (setup ? button('تخطي الموقع','skipLocation') : '') + '<button class="dark">' + (setup ? 'تفعيل برنامج الولاء' : 'حفظ الموقع والنطاق') + '</button></div></form></section></div>';
 }
 
 function onboarding() {
-  const values = areaDraft || state;
-  return '<main class="onboarding"><div class="onboard-top"><div class="logo"><span>' + icon('pin') + '</span><div>قُرب<small>منصة الولاء</small></div></div>' +
-    (state.admin?button('إدارة المنصة','nav:admin'):'') + badge(params.get('trial')==='1'?'تجربة النمو · 30 يومًا':'إعداد النشاط') + '</div><div class="onboard-content"><ol class="steps"><li' + (setupStep === 1 ? ' aria-current="step"' : '') + '>بيانات النشاط</li>' +
-    '<li' + (setupStep === 2 ? ' aria-current="step"' : '') + '>الموقع والنطاق</li></ol>' +
-    (setupStep === 1 ? title('أعدّ برنامج الولاء لنشاطك', 'جهّز إصدار التذاكر وحدّد نطاق الوصول حول فرعك.') +
-      '<div class="onboard-pair"><section class="card setup-form">' + activityFields(values, 'متابعة إلى الموقع', 'onboard') + '</section>'+demoTicket(values.name)+'</div>' :
-      title('حدّد موقع ' + esc(values.name), 'استخدم موقعك الحالي أو ضع الدبوس على الخريطة.') + areaForm(values, true)) +
-    '</div></main>';
+  const v=areaDraft||state;
+  const steps=['نشاطك','الهوية','المكافأة','الموقع'];
+  const headings=['خلّينا نتعرّف على نشاطك','خلّ بطاقتك تحمل هويتك','ما المكافأة التي تنتظر عميلك؟','خلّ عملاءك أقرب إليك'];
+  const descriptions=['الاسم والنوع والفرع هي نقطة البداية. يمكنك تعديلها لاحقًا.','ارفع شعار المتجر، وسنضيفه إلى بطاقة الولاء.','اختر هدية وعدد الأختام اللازمة لاستحقاقها.','أضف موقع الفرع لتفعيل استهداف القرب، أو تخطّ الخطوة.'];
+  const form=setupStep===1?activityFields(v,'متابعة','onboard'):setupStep===2?logoFields(v):setupStep===3?(configured()?'<section class="q-existing"><h3>برنامجك الحالي محفوظ</h3><p>يمكنك تعديل أو إضافة مكافآت من لوحة التحكم دون تغيير المكافآت الحالية.</p>'+button('متابعة إلى الموقع','skipReward','dark')+'</section>':programFields(v)):areaForm(v,true);
+  return '<main class="q-wizard"><header class="q-wizard-top"><a class="q-brand logo" href="/"><img src="/preview/brand/qurb-mark.svg" width="43" height="43" alt=""><strong>قُرب</strong></a><div class="q-wizard-top-actions">'+(configured()?button('الخروج من الإعداد','leaveSetup'):'<a href="/" class="button">الموقع التعريفي</a>')+'</div></header>'+
+  '<div class="q-wizard-grid"><section class="q-wizard-main"><div class="q-wizard-progress"><span>إعداد النشاط</span><strong>'+num(setupStep)+' من '+num(steps.length)+'</strong></div><div class="q-wizard-meter" aria-hidden="true">'+steps.map((_,i)=>'<i class="'+(i<setupStep?'done':'')+'"></i>').join('')+'</div><ol class="q-wizard-steps">'+steps.map((x,i)=>'<li '+(i+1===setupStep?'aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
+  '<div class="q-wizard-stage" data-step="'+setupStep+'"><div class="heading"><div><h1 tabindex="-1">'+headings[setupStep-1]+'</h1><p>'+descriptions[setupStep-1]+'</p></div></div>'+form+'</div>'+
+  '<div class="q-wizard-footer">'+(setupStep>1?button('الخطوة السابقة','setupBack'):'<span>معلومات النشاط الأساسية مطلوبة لإنشاء البطاقة.</span>')+'</div></section>'+
+  '<aside class="q-wizard-side"><div class="q-wizard-brand-pattern" aria-hidden="true"><i></i><i></i><i></i></div><div class="q-wizard-side-copy"><span>بطاقتك الرقمية</span><h2>ولاء يبدأ<br>بهويتك.</h2><p>معاينة بطاقتك أثناء الإعداد</p></div><div id="wizard-card">'+wizardCard(v)+'</div></aside></div></main>';
 }
 
 function dashboard() {
-  const counters = [
-    ['تذاكر مفعّلة', state.members.length, 'people', 'تذاكر الولاء لهذا النشاط'],
-    ['داخل النطاق', inside().length, 'radar', 'مشاركة حديثة ودقة كافية'],
-    ['زيارات مسجّلة', state.members.reduce((total, member) => total + member.visits, 0), 'store', 'فتحات رابط الفرع المحتسبة']
-  ];
-  return title('نظرة عامة', merchantName() + ' · ' + branchName(),
-    button('تحديث البيانات', 'refresh')) +
-    '<section class="pass-overview"><div class="overview-copy"><small>تذكرة الفرع</small><h2>'+merchantName()+'</h2><p>'+branchName()+'</p><div class="actions">'+button('عرض رمز الولاء','nav:qr','primary','qr')+button('تصميم التذكرة','nav:design','hero-secondary','design')+'</div></div>'+
-    '<div class="overview-art qc-'+esc(state.design?.theme||'atlas')+'"><div><span>'+esc(state.design?.title||'تذكرة الولاء')+'</span><i></i></div></div></section>' +
-    '<div class="stats">' + counters.map(([name, count, glyph, note]) => '<article class="card metric"><span class="avatar">' + icon(glyph) + '</span><span>' + name + '</span><strong>' + count + '</strong><small>' + note + '</small></article>').join('') + '</div>' +
-    '<div class="grid"><section class="card"><div class="card-head"><div><h2>موقع الفرع</h2><p class="muted">' + branchName() + '</p></div>' + badge(distanceLabel(state.radius)) + '</div>' + mapHtml() +
-    '<div class="map-footer">' + button('تعديل الموقع والنطاق', 'nav:nearby') + '</div></section>' +
-    '<section class="card flow-card"><div class="card-head"><div><h2>كيف يتحدد الجمهور القريب؟</h2><p class="muted">تقرير يعتمد على آخر تحقق اختياري.</p></div><span class="avatar">' + icon('shield') + '</span></div>' +
-    '<ol><li><strong>العميل يأخذ تذكرته</strong><p>يبدأ برمز الفرع ويحتفظ بتذكرته في المتصفح.</p></li>' +
-    '<li><strong>يشارك موقعه مرة واحدة</strong><p>من التذكرة المفتوحة، وبعد إذن المتصفح.</p></li>' +
-    '<li><strong>تعاين الجمهور داخل النطاق</strong><p>تُستبعد النتائج القديمة وغير الدقيقة من المعاينة.</p></li></ol>' +
-    button('افتح معاينة الاستهداف', 'nav:audience', 'dark') + '</section></div>';
+  const members=state.members || [];
+  const rewardRows=members.flatMap(m=>state.rewards.map(r=>({m,r,b:balanceFor(m,r)})));
+  const ready=rewardRows.reduce((n,x)=>n+x.b.available+x.b.cut.length,0);
+  const readyMembers=new Set(rewardRows.filter(x=>x.b.available||x.b.cut.length).map(x=>x.m.id)).size;
+  const near=new Set(rewardRows.filter(({r,b})=>r.kind!=='discount'&&!b.available&&b.count>0&&b.target-b.count<=2).map(x=>x.m.id)).size;
+  const visits=members.reduce((n,m)=>n+(m.verifiedVisits||0),0);
+  const subscribed=members.filter(m=>m.pushConsent).length;
+  const counters=[['إجمالي العملاء',members.length,'people','بطاقات مسجّلة'],['الزيارات المؤكدة',visits,'qr','اعتمدها المتجر'],['مكافآت جاهزة',ready,'gift',readyMembers+' عميل مستحق'],['مشتركو التنبيهات',subscribed,'bell','وافقوا على إشعارات الجوال']];
+  const now=new Date(), buckets=Array.from({length:7},(_,i)=>{const d=new Date(now.getTime()-(6-i)*86400000);return {day:new Intl.DateTimeFormat('ar',{weekday:'short',timeZone:region}).format(d),key:dateFormat.format(d),count:0}});
+  // The data records signup timestamps, not daily historical visit counts.
+  members.forEach(m=>{if(!Number.isFinite(m.joined))return;const v=buckets.find(x=>x.key===dateFormat.format(new Date(m.joined)));if(v)v.count++});
+  const peak=Math.max(1,...buckets.map(x=>x.count));
+  const bars=buckets.map(x=>'<div class="q-bar-col"><span>'+num(x.count)+'</span><div class="q-bar-track"><i style="--bar:'+Math.max(2,x.count/peak*100)+'%"></i></div><small>'+esc(x.day)+'</small></div>').join('');
+  const shortcuts=[['qr','رمز الانضمام','انسخ أو اطبع رمز متجرك','qr'],['stamp','إضافة ختم','امسح بطاقة العميل أو ابحث عنها','qr'],['design','استوديو البطاقة','خصّص هوية الولاء','design'],['campaigns','إنشاء حملة','حدد الرسالة والجمهور','send']];
+  return title('نظرة عامة على متجرك','تابع برنامج الولاء، وخلّ كل زيارة تقرّب عملاءك أكثر.',button('تحديث البيانات','refresh'))+
+    '<section class="q-welcome"><div class="q-welcome-copy"><span class="q-welcome-label">'+icon('gift')+' فرص الولاء</span><h2>'+ (near?num(near)+' عميل قريب من مكافأته':ready?num(ready)+' مكافأة بانتظار عملائك':'كل زيارة تقرّبك أكثر')+'</h2><p>'+(near?'ذكّر العملاء القريبين من المكافأة وشجّعهم على العودة.':ready?'راجع الاستحقاقات المؤكدة وسهّل استلامها.':'جهّز بطاقتك وشارك رمز الانضمام مع أول عملائك.')+'</p><div class="actions">'+button(near?'فتح الحملات':'رمز الانضمام',near?'nav:campaigns':'nav:qr','primary',near?'send':'qr')+button('تصميم البطاقة','nav:design','q-hero-secondary','design')+'</div></div><div class="q-welcome-art" aria-hidden="true"><i></i><i></i><i></i></div></section>'+
+    '<div class="q-kpi-title"><h2>أداء برنامج الولاء</h2><span class="muted">من بيانات متجرك</span></div><div class="stats q-kpis">'+counters.map(([name,count,glyph,note])=>'<article class="card metric"><span class="avatar">'+icon(glyph)+'</span><span>'+name+'</span><strong>'+num(count)+'</strong><small>'+esc(note)+'</small></article>').join('')+'</div>'+
+    journeyPanel(members)+'<div class="q-dashboard-grid"><section class="card q-chart"><div class="card-head"><div><h2>انضمام العملاء</h2><p class="muted">عدد البطاقات الجديدة خلال آخر ٧ أيام</p></div><span class="tag">'+num(buckets.reduce((n,x)=>n+x.count,0))+' جديد</span></div><div class="q-bars" aria-label="عدد العملاء الجدد لكل يوم">'+bars+'</div></section>'+
+    '<section class="card q-shortcuts"><div class="card-head"><div><h2>وصول سريع</h2><p class="muted">أدواتك اليومية في مكان واحد</p></div></div>'+shortcuts.map(([id,label,detail,glyph])=>'<button class="q-shortcut" type="button" data-action="nav:'+id+'"><span class="avatar">'+icon(glyph)+'</span><span><strong>'+label+'</strong><small>'+detail+'</small></span></button>').join('')+'</section></div>'+
+    '<section class="card q-location"><div class="card-head"><div><h2>استهداف القرب</h2><p class="muted">'+(hasPoint(state)?num(inside().length)+' عميل داخل نطاق الفرع حاليًا':'لم يتم تفعيل موقع الفرع بعد')+'</p></div>'+button(hasPoint(state)?'معاينة الجمهور':'تحديد الموقع',hasPoint(state)?'nav:audience':'nav:nearby','', 'pin')+'</div></section>';
 }
 
 function demoMembers(radius) {
@@ -257,6 +296,67 @@ function qrPage() {
     '<div class="actions"><a class="button" href="' + esc(joinUrl) + '&amp;preview=1" target="_blank" rel="noopener">معاينة دون تسجيل تذكرة</a>'+button('تصميم البطاقة','nav:design')+button('إعداد مكافأة الأختام','nav:rewards')+'</div></section></div>';
 }
 
+function stopCamera(){
+  cameraGeneration++;cancelAnimationFrame(cameraFrame);cameraFrame=0;
+  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
+}
+function findStamp(value){
+  const text=String(value).trim();
+  const qr=text.match(/^QURB1:([a-f0-9-]{36}):([a-f0-9-]{36})$/i);
+  if(qr&&qr[1]!==state.id){notify('هذه البطاقة تخص نشاطًا آخر.');return;}
+  const found=state.members.filter(m=>qr?m.id===qr[2]:ticketNumber(m).toUpperCase()===text.toUpperCase());
+  if(found.length!==1){notify(found.length?'الرمز مختصر وغير فريد. استخدم رمز QR.':'لم نجد بطاقة تطابق هذا الرمز.');return;}
+  stopCamera();stampMember=found[0].id;render();
+}
+async function openCamera(){
+  if(!navigator.mediaDevices?.getUserMedia) {notify('المسح المباشر غير مدعوم في هذا المتصفح. أدخل رمز البطاقة أدناه.');return;}
+  stopCamera();const generation=cameraGeneration;
+  let detector;
+  try{if((await BarcodeDetector.getSupportedFormats()).includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']})}catch{}
+  if(!detector){
+    if(!window.jsQR)await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='/scan.js';script.onload=resolve;
+      script.onerror=()=>reject(Error('تعذّر تحميل قارئ الكاميرا، أدخل رقم البطاقة.'));document.head.append(script);
+    });
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    canvas.width=canvas.height=472;
+    detector={detect(video){
+      const side=Math.min(video.videoWidth,video.videoHeight);
+      ctx.drawImage(video,(video.videoWidth-side)/2,(video.videoHeight-side)/2,side,side,0,0,472,472);
+      const hit=window.jsQR(ctx.getImageData(0,0,472,472).data,472,472,{inversionAttempts:'dontInvert'});
+      return hit?[{rawValue:hit.data}]:[];
+    }};
+  }
+  if(generation!==cameraGeneration)return;
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(generation!==cameraGeneration||page!=='stamp'){stream.getTracks().forEach(t=>t.stop());return;}
+  cameraStream=stream;
+  const video=$('#stamp-video');if(!video){stopCamera();return;}
+  video.hidden=false;video.srcObject=stream;try{await video.play()}catch{if(generation===cameraGeneration)stopCamera();throw Error('تعذر تشغيل الكاميرا. استخدم رقم البطاقة.')}if(generation!==cameraGeneration)return;
+  $('#stamp-camera-empty').hidden=true;$('#stamp-camera-close').hidden=false;
+
+  let last=0;
+  const tick=async(time)=>{
+    if(cameraGeneration!==generation)return;
+    if(time-last>170&&video.readyState>=2){last=time;try{const codes=await detector.detect(video);if(cameraGeneration!==generation)return;const found=codes.find(c=>c.rawValue?.startsWith('QURB1:'));if(found){findStamp(found.rawValue);if(cameraGeneration!==generation)return;}}catch{}}
+    if(cameraGeneration===generation)cameraFrame=requestAnimationFrame(tick);
+  };
+  cameraFrame=requestAnimationFrame(tick);
+}
+function stampPage(){
+  const m=state.members.find(x=>x.id===stampMember);
+  return title('المسح والأختام','تحقق من بطاقة العميل ثم سجّل العملية.')+
+  '<div class="q-stamp-grid"><section class="card q-scan-panel"><div class="q-camera"><div id="stamp-camera-empty"><div class="q-scan-reticle">'+icon('qr')+'</div><h2>امسح بطاقة العميل</h2><p>الرمز للتعرّف على البطاقة، وليس إثباتًا للشراء.</p>'+button('فتح الكاميرا','cameraOpen','dark')+'</div><video id="stamp-video" muted playsinline hidden></video><button id="stamp-camera-close" type="button" data-action="cameraClose" hidden>إيقاف الكاميرا</button></div><form class="form" id="stamp-search"><label>أو أدخل رمز البطاقة<input id="stamp-code" name="code" dir="ltr" placeholder="RQ-XXXXXXXX" required maxlength="100" autocomplete="off"></label><button class="dark">البحث عن البطاقة</button></form></section>'+
+  '<section class="card q-stamp-result">'+(m?'<div class="q-selected"><span class="avatar">'+icon('people')+'</span><div><h2>'+esc(ticketNumber(m))+'</h2><p class="muted">بطاقة مؤكدة لهذا النشاط</p></div></div><div class="q-stamp-metrics"><div><strong>'+num(m.verifiedVisits||0)+'</strong><small>زيارات مؤكدة</small></div><div><strong>'+num(m.purchases||0)+'</strong><small>عمليات شراء</small></div></div><div class="actions">'+button('تأكيد شراء','purchase:'+m.id,'dark','qr')+button('تأكيد زيارة','verifyVisit:'+m.id,'','pin')+'</div>'+memberRewards(m,true):'<div class="q-stamp-empty"><span class="avatar">'+icon('people')+'</span><h2>في انتظار بطاقة</h2><p>ستظهر بيانات العميل ومكافآته هنا بعد البحث أو المسح.</p></div>')+'</section></div>';
+}
+async function showMemberQR(){
+  const response=await fetch('/api/ticket?shop='+encodeURIComponent(shop)+'&qr=1',{headers:{'X-Ticket-Key':ticketToken()},cache:'no-store'});
+  if(!response.ok||!response.headers.get('Content-Type')?.includes('image/svg+xml'))throw new Error('تعذر عرض رمز البطاقة.');
+  const objectUrl=URL.createObjectURL(await response.blob());
+  openModal('بطاقتك لدى الكاشير','<div class="q-member-qr"><img src="'+esc(objectUrl)+'" alt="رمز QR الخاص ببطاقة الولاء"><strong dir="ltr">'+esc(ticketNumber(currentMember()))+'</strong><p>أرِ الرمز للكاشير عند تسجيل الزيارة أو الشراء.</p></div>');
+  modal.addEventListener('close',()=>URL.revokeObjectURL(objectUrl),{once:true});
+}
+window.addEventListener('pagehide',stopCamera);
 function memberTable() {
   const list = state.members.filter(member => (ticketNumber(member) + ' ' + (member.name || '')).toLowerCase().includes(search.toLowerCase()));
   if (!list.length) return '<div class="empty">لا توجد تذاكر مطابقة.</div>';
@@ -284,7 +384,7 @@ function campaignPreview(c) {
   const members=state.members.filter(m=>c.channel==='push'?m.pushConsent:c.channel==='card'?m.offers:c.channel==='whatsapp'?m.waState==='verified':true);
   const matching=members.filter(m=>c.audience==='all' || (c.audience==='nearby' && match(m).status==='in') ||
     (c.audience==='birthdays' && m.birthday?.slice(5)===today().slice(5)) ||
-    (c.audience==='inactive' && Date.now()-(m.lastVisit||m.joined)>=30*86400000));
+    (c.audience==='inactive' && Date.now()-(m.lastVisit||m.joined)>=30*86400000) || (c.audience==='new' && m.joined>=Date.now()-7*86400000) || (c.audience==='returning' && (m.verifiedVisits||0)>=2) || (['nearReward','readyReward'].includes(c.audience) && state.rewards.some(r=>{if(r.kind==='discount')return false;const b=balanceFor(m,r);return c.audience==='readyReward'?b.available>0:b.available===0 && b.count>0 && b.target-b.count<=2;})));
   const countText=c.channel==='sms'?'التذاكر المطابقة حاليًا':'المشتركون المطابقون حاليًا';
   openModal(esc(c.name), '<div class="form"><p>'+audiences[c.audience]+' · '+channels[c.channel]+'</p><div class="preview-message"><strong>'+
     merchantName()+'</strong><p>'+esc(c.offer)+'</p>'+(c.code?'<b dir="ltr">'+esc(c.code)+'</b>':'')+'</div><p>'+countText+' <strong>'+
@@ -305,32 +405,45 @@ function rewardForm() {
 }
 
 function merchantLayout(body) {
-  return '<div class="layout"><aside class="sidebar"><div class="logo"><span>' + icon('pin') + '</span><div>قُرب<small>منصة الولاء</small></div></div>' +
-    '<div class="shop"><span class="avatar">' + icon('store') + '</span><div>' + merchantName() + '<small>' + branchName() + '</small></div></div>' +
-    '<button type="button" class="mobile-menu" aria-expanded="false" aria-controls="merchant-menu" data-action="mobileMenu">'+esc(nav[page][0])+' · القائمة</button><nav id="merchant-menu" class="nav" aria-label="مساحة التاجر">' + Object.entries(nav).filter(([id])=>id!=='admin'||state.admin).map(([id, [name, glyph]]) =>
-      '<button type="button" data-action="nav:' + id + '"' + (id === page ? ' class="active" aria-current="page"' : '') + '>' + icon(glyph) + name + '</button>').join('') +
-    '</nav><div class="bottom">' + icon('shield') + ' مساحة التاجر <a href="/signout-with-chatgpt?return_to=%2F" target="_top">خروج</a></div></aside><main><header class="top"><div><strong>' + merchantName() +
-    '</strong><small>' + esc(state.category || 'نشاط محلي') + '</small></div><div class="head-actions"><button data-action="nav:inbox">'+icon('bell')+' <span id="inbox-count">'+state.notices.filter(n=>!n.seen).length+'</span><span class="sr-only"> إشعارات</span></button><a class="button" href="' + esc(joinUrl) +
-    '&amp;preview=1" target="_blank" rel="noopener">' + icon('qr') + ' معاينة التذكرة</a></div></header><div class="content">' + body + '</div></main></div>';
+  const groups=[['مساحة العمل',['home','stamp','members','qr','design','rewards']],['التسويق',['campaigns','audience','nearby','inbox']],['إدارة النشاط',['settings','connections','billing','admin']]];
+  const labels={home:'نظرة عامة',stamp:'المسح والأختام',members:'العملاء والأختام',qr:'رمز الانضمام',design:'استوديو البطاقات',rewards:'المكافآت',campaigns:'الحملات والإشعارات',audience:'الجمهور المستهدف',nearby:'مواقع الفروع',inbox:'الوارد',settings:'الإعدادات',connections:'التكاملات',billing:'الاشتراك',admin:'إدارة المنصة'};
+  const navButton=id=>'<button type="button" data-action="nav:'+id+'"'+(id===page?' class="active" aria-current="page"':'')+'>'+icon(nav[id][1])+'<span>'+labels[id]+'</span></button>';
+  return '<div class="layout q-workspace"><aside class="sidebar"><a class="logo q-brand" href="/"><img src="/preview/brand/qurb-mark.svg" width="43" height="43" alt=""><strong>قُرب</strong></a>'+
+    '<div class="shop"><span class="avatar">'+icon('store')+'</span><div><strong>'+merchantName()+'</strong><small>'+branchName()+'</small></div></div>'+
+    '<button type="button" class="mobile-menu" aria-expanded="false" aria-controls="merchant-menu" data-action="mobileMenu">القائمة '+icon('home')+'</button><nav id="merchant-menu" class="nav q-group-nav" aria-label="مساحة التاجر">'+groups.map(([label,ids])=>'<div class="q-nav-group"><span class="q-nav-label">'+label+'</span>'+ids.filter(id=>Object.hasOwn(nav,id)&&(id!=='admin'||state.admin)).map(navButton).join('')+'</div>').join('')+'</nav>'+
+    '<div class="bottom"><a href="/">'+icon('home')+' الموقع التعريفي</a><a href="/signout-with-chatgpt?return_to=%2F" target="_top">تسجيل الخروج</a></div></aside>'+
+    '<main><header class="top"><div class="q-crumb"><small>مساحة العمل</small><span>/</span><strong>'+labels[page]+'</strong></div><div class="head-actions"><button data-action="nav:inbox" aria-label="الإشعارات">'+icon('bell')+' <span id="inbox-count">'+state.notices.filter(n=>!n.seen).length+'</span></button><a class="button" href="'+esc(joinUrl)+'&amp;preview=1" target="_blank" rel="noopener">'+icon('qr')+' معاينة البطاقة</a><div class="q-profile" title="'+merchantName()+'">'+esc((state.name||'قُرب').trim().slice(0,1))+'</div></div></header><div class="content">'+body+'</div></main><nav class="quick-nav" aria-label="وصول سريع">'+[['home','الرئيسية','home'],['members','العملاء','people'],['stamp','المسح','qr'],['campaigns','الحملات','send'],['inbox','الوارد','bell']].map(([id,label,glyph])=>'<button type="button" class="'+(id==='stamp'?'q-dock-main':'q-dock-item')+'" data-action="nav:'+id+'" '+(page===id?'aria-current="page"':'')+'><span class="q-dock-icon">'+icon(glyph)+'</span><span>'+label+'</span></button>').join('')+'</nav></div>';
 }
 
 function render() {
+  stopCamera();
   map?.destroy();
   map = undefined;
   if (join) { renderTicket(); return; }
-  if (!configured() && !(page==='admin' && state.admin)) {
+  if ((setupActive||!configured()) && !(page==='admin' && state.admin)) {
     app.innerHTML = onboarding();
   } else {
     const pages = {
-      design:()=>title('تصميم البطاقة','اختر قالبًا وخصّصه لهوية نشاطك.')+QurbCards.editor(state.design,{name:state.name,branch:state.branchName,paid:state.subscription.active!=='free'}),
+      design:()=>title('استوديو البطاقات','اختر تصميمًا وجرّب الأختام قبل حفظ بطاقتك.')+QurbCards.editor(state.design,{name:state.name,branch:state.branchName,paid:state.subscription.active!=='free'}),
       inbox:()=>title('مركز الإشعارات','تحديثات العضويات والاشتراك في مساحة النشاط.')+inboxContent(), connections:connectionsPage,billing:billingPage,admin:adminPage,
-      home: dashboard, audience: audiencePage, qr: qrPage, campaigns: campaignsPage, rewards: rewardPage,
+      home: dashboard, stamp: stampPage, audience: audiencePage, qr: qrPage, campaigns: campaignsPage, rewards: rewardPage,
       nearby: () => title('الموقع والنطاق', 'اضبط موقع فرعك والمسافة المستخدمة في معاينة الجمهور.') + areaForm(areaDraft || state, false),
-      settings: () => title('بيانات النشاط', 'اسم النشاط والفرع يظهران في التذكرة.') + '<section class="card setup-form">' + activityFields(state, 'حفظ بيانات النشاط', 'settings') + '</section>',
+      settings: () => title('بيانات النشاط', 'اسم النشاط والفرع يظهران في التذكرة.') + '<section class="card setup-form">' + activityFields(state, 'حفظ بيانات النشاط', 'settings') + '</section><section class="card q-location"><h2>إعداد النشاط الإرشادي</h2><p class="muted">حدّث بياناتك وهويتك وموقع الفرع خطوة بخطوة.</p>'+button('فتح خطوات الإعداد','openSetup','dark')+'</section>',
       members: () => title('الأعضاء', 'راجع التذاكر والزيارات والمشتريات.', button('تحديث البيانات', 'refresh')) +
         '<section class="card form"><label>ابحث برقم التذكرة أو الاسم<input id="search" value="' + esc(search) + '" placeholder="RQ-…"></label><div class="table">' + memberTable() + '</div></section>'
     };
     app.innerHTML = merchantLayout(pages[page]());
+    if(page==='design'){
+      const f=$('#card-design-form'),r=state.rewards.find(x=>x.kind!=='discount');
+      const selected=QurbCards.themes.find(t=>t.id===params.get('template'));
+      if(selected&&!f.dataset.loaded&&location.search.includes('template=')){
+        if(state.subscription.active!=='free'){
+          f.elements.theme.value=selected.id;f.elements.stamp.value=selected.stamp||'square';f.elements.color.value='';QurbCards.redraw(f);
+        }else notify('هذا التصميم ضمن الباقات المدفوعة.');
+        history.replaceState(null,'','/app#design');
+      }
+      if(r){f.dataset.goal=r.target;f.dataset.count=Math.min(r.target,4);f.dataset.reward=r.name;QurbCards.redraw(f)}
+    }
     $('.nav .active')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   }
   const values = areaDraft || state;
@@ -391,9 +504,9 @@ function renderTicket() {
     (preview ? '<p class="notice ticket-note">معاينة للتاجر · دون إنشاء تذكرة أو مشاركة الموقع</p>' : '') +
     '<div class="wallet-bar"><strong>قُرب</strong><span>محفظة الولاء</span></div><div class="wallet-shadow">'+QurbCards.render(state.design,{name:state.name,branch:state.branchName,member,model:walletStamp(member,preview),claimButton:state.configured ? button(preview?'معاينة التذكرة المفعّلة':'خذ تذكرة الولاء',preview?'previewClaim':'claim','primary','qr'):'<p>سيصبح الإصدار متاحًا بعد إعداد الفرع.</p>'})+'</div>' +
     (member ? detachedWallet(member) +
-      (preview ? '' : pushPanel()+'<section class="card ticket-section"><h2>تحقّق من قربك</h2><p class="muted">مشاركة اختيارية لمرة واحدة. تُحتسب النتيجة لمدة 15 دقيقة. تذكرتك تعمل دون إذن الموقع.</p>' +
+      (preview ? '' : '<section class="card q-client-scan"><h2>رمز البطاقة</h2><p class="muted">استخدمه عند الكاشير.</p>'+button('إظهار رمز المسح','memberQR','dark','qr')+button('حفظ بطاقتي','savePass')+'</section>'+pushPanel()+'<section class="card ticket-section"><h2>تحقّق من قربك</h2><p class="muted">مشاركة اختيارية لمرة واحدة. تُحتسب النتيجة لمدة 15 دقيقة. تذكرتك تعمل دون إذن الموقع.</p>' +
         '<p id="customer-location" class="notice" role="status">' + esc(status) + '</p><div class="actions">' +
-        button('تحقّق من موقعي', 'locate', 'dark', 'pin') + (item.status !== 'none' ? button('حذف آخر تحقق', 'forgetLocation') : '') + '</div></section>' +
+        (state.locationEnabled?button('تحقّق من موقعي', 'locate', 'dark', 'pin'):'<span class="muted">لم يحدد النشاط موقع الفرع بعد.</span>') + (item.status !== 'none' ? button('حذف آخر تحقق', 'forgetLocation') : '') + '</div></section>' +
         '<details class="card permissions"><summary>تفضيلات التذكرة</summary><div class="details-body form"><form class="form" id="birthday"><label>تاريخ الميلاد (اختياري)' +
         '<input name="birthday" type="date" max="' + today() + '" value="' + esc(member.birthday || '') + '"></label><button>حفظ التاريخ</button></form>' +
         (member.hasLegacyContact ? button('حذف بيانات التواصل السابقة', 'forgetContact') : '') +
@@ -419,20 +532,26 @@ document.addEventListener('click', event => {
   const control = event.target.closest('[data-action]');
   if (!control || !state) return;
   const [action, value, extra] = control.dataset.action.split(':');
+  if(action==='reportCSV'){exportJourney();return;}
   if(action==='mobileMenu'){
     const opened=control.getAttribute('aria-expanded')==='true';
     control.setAttribute('aria-expanded',String(!opened));$('#merchant-menu').classList.toggle('menu-open',!opened);return;
   }
   if(walletAction(control,action,value,extra) || workspaceAction(control,action,value)) return;
   if (action === 'nav') { navigate(value); return; }
+  if (action === 'openSetup') {openSetup();return;}
+  if (action === 'leaveSetup') {if(!configured())return;setupActive=false;areaDraft=undefined;history.replaceState(null,'','/app');navigate('home');return;}
+  if (action === 'skipLogo') {setupStep=3;render();return;}
+  if (action === 'skipReward') {if(areaDraft&&!configured()){delete areaDraft.firstReward;delete areaDraft.firstTarget;}setupStep=4;render();return;}
+  if (action === 'skipLocation') {run(control,()=>finishSetup({lat:state.lat??null,lon:state.lon??null,radius:state.radius||500}));return;}
   if (action === 'setupBack') {
-    const form = $('#area');
-    areaDraft = {...areaDraft, radius: Number(form.elements.radius.value) || state.radius,
-      lat: form.elements.lat.value === '' ? null : Number(form.elements.lat.value), lon: form.elements.lon.value === '' ? null : Number(form.elements.lon.value)};
-    setupStep = 1;
-    render();
-    return;
+    if(setupStep>1){setupStep--;render();} return;
   }
+  if (action==='cameraOpen'){run(control,openCamera);return;}
+  if (action==='cameraClose'){stopCamera();render();return;}
+  if(action==='savePass'){run(control,savePass);return;}
+  if (action==='memberQR'){run(control,showMemberQR);return;}
+  if (action==='stampLookup'){findStamp($('#stamp-code')?.value||'');return;}
   if (action === 'radius') {
     const radius = Number(value);
     $('#area').elements.radius.value = radius;
@@ -483,6 +602,8 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('input', ({target}) => {
+  if(target.name==='chosenTheme'&&areaDraft){areaDraft.chosenTheme=target.value;$('#wizard-card').innerHTML=wizardCard(areaDraft);}
+  if(target.form?.id==='onboard'&&target.name==='name'&&$('#wizard-card')) $('#wizard-card').innerHTML=wizardCard({...areaDraft,name:target.value});
   if (target.id === 'search') { search = target.value; $('.table').innerHTML = memberTable(); }
   if (target.form?.id === 'area' && target.name === 'radius') {
     const radius = Number(target.value);
@@ -528,10 +649,7 @@ document.addEventListener('submit', event => {
     if (form.id === 'onboard' || form.id === 'settings') {
       if (!fields.name || !fields.category || !fields.branchName) throw new Error('أكمل اسم النشاط ونوعه واسم الفرع.');
       if (form.id === 'onboard') {
-        const file=form.elements.brandFile.files[0];
-        const logo=file?await QurbCards.readImage(file):areaDraft?.logo || state.design?.logo || '';
-        delete fields.brandFile;
-        areaDraft = {...(areaDraft || state), ...fields,logo};
+        areaDraft = {...(areaDraft || state), ...fields};
         setupStep = 2;
         render();
         $('.heading h1').focus();
@@ -542,16 +660,29 @@ document.addEventListener('submit', event => {
       }
       return;
     }
+    if (form.id === 'onboard-logo') {
+      if(!areaDraft) throw new Error('أكمل بيانات النشاط أولًا.');
+      const file=form.elements.brandFile.files[0];
+      areaDraft.logo=file?await QurbCards.readImage(file):areaDraft.logo??state.design?.logo??'';
+      setupStep=3;render();$('.heading h1').focus();return;
+    }
+    if (form.id === 'onboard-program') {
+      if(!areaDraft) throw new Error('أكمل بيانات النشاط أولًا.');
+      areaDraft={...areaDraft,firstReward:fields.firstReward,firstTarget:Number(fields.firstTarget)};
+      setupStep=4;render();$('.heading h1').focus();return;
+    }
+    if(form.id==='stamp-search'){findStamp(fields.code);return;}
     if (form.id === 'area') {
       if (!fields.lat || !fields.lon) throw new Error('اختر موقع الفرع على الخريطة أو استخدم موقعك الحالي.');
       const {name, category, branchName} = areaDraft || state;
-      const wasSetup = !configured();
+      const wasSetup = setupActive||!configured();
+      if(wasSetup){await finishSetup({lat:Number(fields.lat),lon:Number(fields.lon),radius:Number(fields.radius)});return;}
       await saveMerchant('configure', {name, category: category || 'نشاط محلي', branchName: branchName || 'الفرع الرئيسي',
         ...(wasSetup?{firstReward:areaDraft.firstReward,firstTarget:Number(areaDraft.firstTarget),logo:areaDraft?.logo||'',startTrial:params.get('trial')==='1'}:{}),
         lat: Number(fields.lat), lon: Number(fields.lon), radius: Number(fields.radius)});
       areaDraft = undefined;
       branchMessage = '';
-      if (wasSetup) navigate('qr');
+      if (wasSetup) navigate('home');
       else render();
       notify(wasSetup ? 'برنامج الولاء جاهز.' : 'تم حفظ الموقع والنطاق.');
       return;
@@ -579,6 +710,8 @@ async function start() {
       if (!preview && state.configured && currentMember()) await updateTicket({action: 'scan'});
     } else {
       await refresh();
+      setupActive=!configured()||params.get('setup')==='1';
+      if(setupActive) areaDraft={...state,logo:state.design?.logo||''};
       joinUrl = new URL('/?join=' + state.id, location.href).href;
       const target = location.hash.slice(1);
       if (Object.hasOwn(nav,target) && (target!=='admin'||state.admin)) page=target;
@@ -592,7 +725,7 @@ async function start() {
     render();
   } catch (error) {
     app.innerHTML = '<main class="join"><section class="card form"><h1>قُرب</h1><p>' + esc(error.message) + '</p><a class="button dark" href="' + esc(location.href) + '">إعادة المحاولة</a>' +
-      (!join ? '<a class="button" href="/signin-with-chatgpt?return_to=%2F" target="_top">تسجيل الدخول</a>' : '') + '</section></main>';
+      (!join ? '<a class="button" href="/signin-with-chatgpt?return_to=%2Fapp" target="_top">تسجيل الدخول</a>' : '') + '</section></main>';
   }
 }
 wireTicketAssets();
