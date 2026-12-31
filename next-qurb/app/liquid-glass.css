@@ -1,0 +1,202 @@
+/* Qurb Liquid Glass layer — Apple-style translucent material in Qurb identity.
+   Loaded last (see app/layout.tsx) so it skins every route, including any
+   future /admin, without replacing the forest/lime identity or ticket art.
+   Eco mode and prefers-reduced-motion turn the expensive parts off. */
+
+:root {
+  --glass-blur: 18px;
+  --glass-sat: 160%;
+  --glass-light: rgba(255, 253, 245, 0.58);
+  --glass-light-strong: rgba(255, 253, 245, 0.78);
+  --glass-dark: rgba(16, 45, 33, 0.72);
+  --glass-dark-soft: rgba(215, 240, 165, 0.10);
+  --glass-edge: rgba(18, 61, 46, 0.16);
+  --glass-edge-dark: rgba(215, 240, 165, 0.28);
+  --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(18, 61, 46, 0.10),
+    inset 1px 0 0 rgba(255, 255, 255, 0.35);
+  --glass-spec-dark: inset 0 1px 0 rgba(215, 240, 165, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  --glass-shadow: 0 18px 44px rgba(18, 61, 46, 0.13), 0 3px 10px rgba(18, 61, 46, 0.08);
+  --press-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Ambient light the glass refracts: lime/green pools over the ivory base. */
+body {
+  background-image:
+    radial-gradient(58rem 34rem at 88% -8%, rgba(215, 240, 165, 0.55), transparent 62%),
+    radial-gradient(46rem 30rem at -12% 22%, rgba(107, 125, 58, 0.20), transparent 60%),
+    radial-gradient(40rem 28rem at 70% 108%, rgba(18, 61, 46, 0.14), transparent 62%);
+  background-repeat: no-repeat;
+}
+@media (hover: hover) and (pointer: fine) {
+  body { background-attachment: fixed; }
+}
+
+/* ---- Light glass surfaces (landing, studio, auth, wallet, workspace) ---- */
+.q-panel, .q-box, .q-form, .q-preview,
+.m-step, .m-studio-controls, .m-segments button:not([aria-pressed="true"]),
+.m-plan:not(.featured), .m-operation, .m-float, .m-notification, .m-card-note,
+.work-panel, .work-stat, .work-toolbar, .work-client-card, .work-welcome,
+.q-how-grid article, .q-plans article:not(.highlight), .q-segment {
+  background: linear-gradient(145deg, var(--glass-light-strong), var(--glass-light));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-spec), var(--glass-shadow);
+}
+
+/* Sticky chrome floats as glass over scrolling content. */
+.q-landing-nav, .work-topbar, .q-shell header {
+  background: rgba(246, 244, 234, 0.66);
+  -webkit-backdrop-filter: blur(22px) saturate(var(--glass-sat));
+  backdrop-filter: blur(22px) saturate(var(--glass-sat));
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.work-topbar { position: sticky; top: 0; z-index: 25; }
+
+/* ---- Dark glass (nav, sidebar, featured plan, mode pill) ---- */
+.m-nav, .work-sidebar, .m-plan.featured, .q-mode, .q-preview {
+  background: linear-gradient(160deg, rgba(24, 74, 54, 0.82), var(--glass-dark));
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border-color: var(--glass-edge-dark);
+  box-shadow: var(--glass-spec-dark), 0 18px 44px rgba(11, 26, 20, 0.35);
+}
+.m-plan.featured, .q-plans article.highlight {
+  background: linear-gradient(155deg, rgba(36, 86, 64, 0.92), rgba(18, 61, 46, 0.88));
+}
+
+/* Ticket pricing cards keep their ticket shape; glass adds sheen + lift. */
+.m-plan, .q-plans article { position: relative; transition: transform 0.45s var(--press-spring), box-shadow 0.45s ease; }
+@media (hover: hover) {
+  .m-plan:hover, .q-plans article:hover, .work-stat:hover, .m-step:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--glass-spec), 0 28px 56px rgba(18, 61, 46, 0.20);
+  }
+  .m-plan.featured:hover { box-shadow: var(--glass-spec-dark), 0 28px 56px rgba(11, 26, 20, 0.45); }
+}
+
+/* Loyalty ticket: paper stays paper, head gets a glass sheen. */
+.q-ticket { box-shadow: 0 22px 48px rgba(11, 26, 20, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.q-ticket-head::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.22), transparent 42%);
+}
+
+/* ---- Controls: glass chips, inputs, tactile press ---- */
+button, .q-btn, .m-cta, .m-ghost, .work-btn, .q-button, a.q-btn {
+  transition: transform 0.28s var(--press-spring), box-shadow 0.28s ease,
+    background-color 0.22s ease, border-color 0.22s ease, opacity 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active:not(:disabled), .q-btn:active, .m-cta:active, .m-ghost:active,
+.work-btn:active, .q-button:active:not(:disabled) {
+  transform: scale(0.96) translateY(1px);
+  transition-duration: 0.09s;
+}
+@media (hover: hover) {
+  button:hover:not(:disabled), .work-btn:hover, .m-ghost:hover { transform: translateY(-1px); }
+  button:active:not(:disabled), .work-btn:active { transform: scale(0.96) translateY(1px); }
+}
+.q-btn, .m-cta, .work-btn.primary, .q-shell button, .q-button {
+  box-shadow: inset 0 1px 0 rgba(215, 240, 165, 0.45), 0 10px 24px rgba(18, 61, 46, 0.28);
+}
+.q-btn.secondary, .m-ghost, .work-btn.secondary, .q-shell .q-secondary,
+.work-periods, .work-operation-tabs, .q-tabs button, .work-env, .q-status {
+  background: var(--glass-light);
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-spec);
+}
+.work-sidebar nav a, .work-sidebar-bottom a { position: relative; transition: transform 0.28s var(--press-spring), background-color 0.22s ease, color 0.22s ease; }
+.work-sidebar nav a:active, .work-sidebar-bottom a:active { transform: scale(0.97); }
+.work-sidebar nav a.active, .work-shop {
+  background: var(--glass-dark-soft);
+  border: 1px solid var(--glass-edge-dark);
+  box-shadow: var(--glass-spec-dark);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+input, select, textarea {
+  background: rgba(255, 253, 245, 0.72);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 3px rgba(18, 61, 46, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--olive, #6b7d3a);
+  box-shadow: 0 0 0 4px rgba(215, 240, 165, 0.55), inset 0 1px 3px rgba(18, 61, 46, 0.08);
+  outline: none;
+}
+:focus-visible { outline: 3px solid rgba(107, 125, 58, 0.85); outline-offset: 3px; }
+
+/* Template/stamp pickers + member rows: glass tiles with press depth. */
+.q-template-picker button, .q-stamp-picker button, .work-member-list button,
+.m-options button, .q-segment-card {
+  background: var(--glass-light);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-spec);
+}
+.q-template-picker button[aria-pressed="true"], .q-stamp-picker button[aria-pressed="true"],
+.work-member-list button.selected, .m-options button.active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 2px rgba(107, 125, 58, 0.55),
+    0 12px 26px rgba(18, 61, 46, 0.16);
+}
+
+/* Entrance choreography for studio panels (CSS, staggered, motion-safe). */
+@keyframes q-glass-rise { from { opacity: 0; transform: translateY(16px) scale(0.99); } to { opacity: 1; transform: none; } }
+.q-editor-fields > *, .q-editor-preview > * { animation: q-glass-rise 0.55s var(--press-spring) both; }
+.q-editor-fields > :nth-child(2) { animation-delay: 0.07s; }
+.q-editor-fields > :nth-child(3) { animation-delay: 0.14s; }
+.q-editor-fields > :nth-child(4) { animation-delay: 0.21s; }
+.q-editor-preview > :nth-child(2) { animation-delay: 0.12s; }
+
+/* ---- Dark mode: glass goes deep green, lime edge light ---- */
+[data-mode="dark"] .q-panel, [data-mode="dark"] .q-box, [data-mode="dark"] .q-form,
+[data-mode="dark"] .m-step, [data-mode="dark"] .m-studio-controls,
+[data-mode="dark"] .m-plan:not(.featured), [data-mode="dark"] .work-panel,
+[data-mode="dark"] .work-stat, [data-mode="dark"] .work-client-card,
+[data-mode="dark"] .m-float, [data-mode="dark"] .m-notification {
+  background: linear-gradient(150deg, rgba(36, 70, 54, 0.66), rgba(20, 40, 32, 0.58));
+  border-color: var(--glass-edge-dark);
+  box-shadow: var(--glass-spec-dark), 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+[data-mode="dark"] .work-topbar, [data-mode="dark"] .q-landing-nav {
+  background: rgba(11, 26, 20, 0.66);
+  border-bottom-color: var(--glass-edge-dark);
+  box-shadow: inset 0 1px 0 rgba(215, 240, 165, 0.22);
+}
+[data-mode="dark"] input, [data-mode="dark"] select, [data-mode="dark"] textarea {
+  background: rgba(20, 40, 32, 0.72); color: #f6f4ea;
+}
+
+/* Fallback where backdrop-filter is unavailable: near-opaque surfaces. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .q-panel, .q-box, .q-form, .m-step, .m-plan:not(.featured), .work-panel,
+  .work-stat, .work-client-card, .m-float, .m-notification { background: #fffdf5; }
+  .m-nav, .work-sidebar, .m-plan.featured { background: #123d2e; }
+  .work-topbar, .q-landing-nav { background: #f6f4ea; }
+}
+
+/* Eco: no blur (battery), no ambient, flat identity surfaces. */
+[data-mode="eco"] *, [data-mode="eco"] *::before, [data-mode="eco"] *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+[data-mode="eco"] body { background-image: none; }
+
+/* Reduced motion: kill press/hover transforms and entrances. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:active, .q-btn:active, .m-plan:hover, .work-stat:hover, .m-step:hover { transform: none; }
+}
+
+.q-form,.q-box{animation:q-glass-rise .55s var(--press-spring) both}
