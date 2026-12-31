@@ -5,6 +5,13 @@ export async function service(action:string,params:Record<string,unknown>={}){
  if(data?.error)throw Error(data.error)
  return data
 }
+// Deployed contract: `issue` returns balance/wallet_id/program_id/merchant_id only;
+// the signed ticket comes from `issue_ticket` with those ids.
+export async function issueTicket(wallet_id:string){
+ const issued=await service('issue',{wallet_id})
+ const ticket=await service('issue_ticket',{wallet_id:issued.wallet_id||wallet_id,merchant_id:issued.merchant_id,program_id:issued.program_id})
+ return {...ticket,balance:issued.balance,wallet_id:issued.wallet_id||wallet_id,program_id:issued.program_id,merchant_id:issued.merchant_id}
+}
 export function parseQR(token:string){if(token.length>4096)throw Error('رمز طويل');const parts=token.split('.');if(parts.length!==3)throw Error('امسح رمز بطاقة قُرب');const decode=(p:string)=>Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));return {header:JSON.parse(new TextDecoder().decode(decode(parts[0]))),claims:JSON.parse(new TextDecoder().decode(decode(parts[1]))),signature:decode(parts[2]),body:new TextEncoder().encode(parts[0]+'.'+parts[1])}}
 export async function validateQR(token:string,jwk:JsonWebKey,shop:string,at=Date.now()){
  const {header,claims,signature,body}=parseQR(token);
