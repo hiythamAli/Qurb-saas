@@ -23,7 +23,8 @@ export default function Auth(){
   const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1))
   const err=q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error')
   if(err)msg('ما كمل تسجيل الدخول الخارجي. ادخل بالبريد وكلمة المرور، هي الطريقة الشغالة هلا.')
-  void providerState().then(setProviders)},[])
+  void providerState().then(setProviders)
+  if(configured&&!location.hash.includes('type=recovery'))void cloud().then(async c=>{const {data}=await c.auth.getSession();if(data.session){syncProfileToDevice(data.session.user);location.replace(nextPath()||'/dashboard/')}}).catch(()=>{})},[])
  async function go(fn:()=>Promise<void>){wait(true);msg('');try{await fn()}catch(e){msg(friendlyAuthError(e))}finally{wait(false)}}
  function switchMode(m:Mode){setMode(m);msg('');setShow(false)}
 

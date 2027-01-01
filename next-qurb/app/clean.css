@@ -115,3 +115,14 @@ img,video,canvas,svg{max-width:100%}
  .q-acc-closed .work-panel-head{margin-bottom:0}
  .q-acc-closed .work-panel-head p{display:none}
 }
+
+/* Design/auth overflow + session guard */
+.work-content{grid-template-columns:minmax(0,1fr)}
+.work-content>*,.dz-layout,.dz-layout>*,.dz-controls,.dz-section,.dz-gallery,.dz-preview{min-width:0!important;max-width:100%}
+.dz-gallery-row{max-width:100%;min-width:0}
+@media(max-width:760px){
+ .dz-layout{grid-template-columns:minmax(0,1fr)!important;width:100%}
+ .dz-preset{flex-basis:min(168px,72vw)}
+ .dz-phone,.iphone-lock{width:min(352px,100%)}
+ .work-page-heading,.work-page-heading>*{min-width:0;max-width:100%}
+}
