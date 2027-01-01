@@ -84,7 +84,7 @@ export default function Design(){
 
  const readImage=(file:File|undefined,apply:(url:string)=>void)=>{
    if(!file)return;
-   if(!file.type.startsWith('image/')){setUploadErr('الملف مش صورة. اختر PNG أو JPG أو SVG.');return}
+   if(!['image/png','image/jpeg','image/webp'].includes(file.type)){setUploadErr('الملف مش صورة آمنة. اختر PNG أو JPG أو WebP.');return}
    if(file.size>3*1024*1024){setUploadErr('الصورة أكبر من 3 ميجا. صغّرها وجرّب تاني.');return}
    const r=new FileReader();r.onload=()=>{apply(String(r.result));setUploadErr('');setDirty(true)};r.onerror=()=>setUploadErr('ما قدرنا نقرأ الصورة.');r.readAsDataURL(file);
  };
@@ -247,7 +247,7 @@ export default function Design(){
      </div>
      {d.logoMode==='monogram'&&<label className="dz-mono-input">حروف المونوغرام (لحد 3)<input value={d.monogram} maxLength={3} placeholder={Array.from(d.store.trim())[0]||'ق'} onChange={e=>up('monogram',e.target.value)}/></label>}
      {d.logoMode==='upload'&&<div className="dz-upload">
-       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {logoImg?'غيّر صورة الشعار':'ارفع صورة الشعار'}<input type="file" accept="image/*" onChange={e=>{readImage(e.target.files?.[0],url=>{setLogoImg(url);up('logoMode','upload')});e.target.value=''}}/></label>
+       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {logoImg?'غيّر صورة الشعار':'ارفع صورة الشعار'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{readImage(e.target.files?.[0],url=>{setLogoImg(url);up('logoMode','upload')});e.target.value=''}}/></label>
        {logoImg&&<button className="work-btn secondary" onClick={()=>{setLogoImg('');patch({logoMode:'initial',stampSource:'icon'})}}>إزالة</button>}
        <small>معاينة فورية على البطاقة والتسجيل والإشعار — الصورة ما بتنحفظ ولا بتنرفع بهالمرحلة. الأفضل مربعة وبخلفية شفافة أو فاتحة.</small>
      </div>}
@@ -306,7 +306,7 @@ export default function Design(){
         <span className="dz-stamp-thumb">{u.img?<img src={u.img} alt={`معاينة ${u.label}`}/>:<Stamp id="camera" size={22}/>}</span>
         <span className="dz-stamp-upload-text"><b>{u.label}</b><small>{u.sub}</small></span>
         <span className="dz-stamp-upload-actions">
-         <label className="dz-upload-btn"><Stamp id="camera" size={16}/> {u.img?'غيّر الصورة':'ارفع صورة'}<input type="file" accept="image/*" onChange={e=>{readImage(e.target.files?.[0],url=>{u.set(url);up('stampSource','image');setView('wallet')});e.target.value=''}}/></label>
+         <label className="dz-upload-btn"><Stamp id="camera" size={16}/> {u.img?'غيّر الصورة':'ارفع صورة'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{readImage(e.target.files?.[0],url=>{u.set(url);up('stampSource','image');setView('wallet')});e.target.value=''}}/></label>
          {u.img&&<button className="work-btn secondary" onClick={()=>{u.set('');if(!u.other&&d.stampSource==='image')up('stampSource','icon');setDirty(true)}}>إزالة</button>}
         </span>
        </div>)}
@@ -359,7 +359,7 @@ export default function Design(){
      <p className="dz-label">ستايل الغلاف</p>
      <div className="dz-seg" role="group" aria-label="ستايل الغلاف">{coverStyles.map(c=><button key={c.id} aria-pressed={d.coverStyle===c.id} onClick={()=>{up('coverStyle',c.id);setView('registration')}}><b>{c.label}</b><small>{c.hint}</small></button>)}</div>
      <div className="dz-upload">
-       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {coverImg?'غيّر صورة الغلاف':'ارفع صورة غلاف'}<input type="file" accept="image/*" onChange={e=>{readImage(e.target.files?.[0],url=>{setCoverImg(url);if(d.coverStyle==='gradient'||d.coverStyle==='minimal')up('coverStyle','image');setView('registration')});e.target.value=''}}/></label>
+       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {coverImg?'غيّر صورة الغلاف':'ارفع صورة غلاف'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{readImage(e.target.files?.[0],url=>{setCoverImg(url);if(d.coverStyle==='gradient'||d.coverStyle==='minimal')up('coverStyle','image');setView('registration')});e.target.value=''}}/></label>
        {coverImg&&<button className="work-btn secondary" onClick={()=>setCoverImg('')}>إزالة</button>}
        <small>صورة محلك أو منتجك — معاينة فقط، ما بتنحفظ ولا بتنرفع. بدون صورة، الغلاف بيستخدم تدرّج بطاقتك وحرف محلك.</small>
      </div>
@@ -388,7 +388,7 @@ export default function Design(){
      <p className="dz-label">صورة قالب الإشعار</p>
      <div className="dz-upload">
        {notifImg&&<img className="dz-notif-thumb" src={notifImg} alt="معاينة صورة قالب الإشعار"/>}
-       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {notifImg?'غيّر صورة الإشعار':'ارفع صورة للإشعار'}<input type="file" accept="image/*" onChange={e=>{readImage(e.target.files?.[0],url=>{setNotifImg(url);setView('notifications')});e.target.value=''}}/></label>
+       <label className="dz-upload-btn"><Stamp id="camera" size={18}/> {notifImg?'غيّر صورة الإشعار':'ارفع صورة للإشعار'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{readImage(e.target.files?.[0],url=>{setNotifImg(url);setView('notifications')});e.target.value=''}}/></label>
        {notifImg&&<button className="work-btn secondary" onClick={()=>setNotifImg('')}>إزالة</button>}
        <small>صورة عرض/منتج بتظهر تحت نص الإشعار بشاشة القفل بالمعاينة. معاينة فقط — ما بتنحفظ ولا بتنرفع بهالمرحلة، وربطها بالإرسال الفعلي مع خادم الإشعارات.</small>
      </div>

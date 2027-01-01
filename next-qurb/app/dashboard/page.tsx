@@ -1,4 +1,5 @@
 'use client';
+import {toCsv} from '@/lib/csv';
 import {useEffect,useMemo,useState} from 'react';
 import {motion} from 'framer-motion';
 import {WorkspaceShell,number,dateLabel,eventTitle,eventIcon} from '@/components/workspace-shell';
@@ -14,7 +15,7 @@ const dayOrder=[6,0,1,2,3,4,5];
 const defaultHours=():Record<number,DayHours>=>Object.fromEntries(dayOrder.map(d=>[d,{enabled:d!==5,allDay:false,open:'09:00',close:'22:00'}]));
 
 
-type Shop={name:string;id:string};
+type Shop={name:string;id:string;slug?:string};
 const periods=[{value:1,label:'اليوم'},{value:7,label:'7 أيام'},{value:30,label:'30 يومًا'},{value:90,label:'3 أشهر'},{value:365,label:'سنة'}];
 const ease=[.22,1,.36,1] as const;
 const slugify=(v:string)=>v.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
@@ -28,7 +29,7 @@ export default function Dashboard(){
    notification:!!(localStorage.getItem('qurb/notification-settings/v1')||localStorage.getItem('qurb/notification-templates/v1'))})}catch{}},[]);
  function markStep(key:string,done:boolean){setManualSteps(prev=>{const next={...prev,[key]:done};try{localStorage.setItem('qurb/first-steps/v1',JSON.stringify(next))}catch{}return next})}
  useEffect(()=>{try{const r=localStorage.getItem('qurb/opening-hours/v1');if(r){setHours({...defaultHours(),...JSON.parse(r)});setHoursSet(true)}else setHoursOpen(true)}catch{}},[]);
- useEffect(()=>{let store='';try{store=slugify(JSON.parse(localStorage.getItem('qurb/profile/v1')||'{}').store||'')}catch{}const link=location.origin+'/wallet/'+(store?'?store='+store:'');setEnroll(link);let alive=true;import('qrcode').then(m=>m.default.toDataURL(link,{width:560,margin:2,color:{dark:'#123d2e',light:'#ffffff'}})).then(d=>{if(alive)setQr(d)}).catch(()=>{});return()=>{alive=false}},[]);
+ useEffect(()=>{let store='';try{store=slugify(JSON.parse(localStorage.getItem('qurb/profile/v1')||'{}').store||'')}catch{}const shop=shops[0];const params=new URLSearchParams();if(shop?.slug||store)params.set('store',shop?.slug||store);if(shop?.id)params.set('merchant_id',shop.id);const link=location.origin+'/wallet/'+(params.toString()?'?'+params.toString():'');setEnroll(link);let alive=true;import('qrcode').then(m=>m.default.toDataURL(link,{width:560,margin:2,color:{dark:'#123d2e',light:'#ffffff'}})).then(d=>{if(alive)setQr(d)}).catch(()=>{});return()=>{alive=false}},[shops]);
  const todayHours=hours[new Date().getDay()];
  const hoursLabel=(h?:DayHours)=>!h||!h.enabled?'مغلق اليوم':h.allDay?'مفتوح 24 ساعة':'من '+h.open+' إلى '+h.close;
  function saveHours(){try{localStorage.setItem('qurb/opening-hours/v1',JSON.stringify(hours));setHoursSet(true);setHoursOpen(false);setQrMsg('انحفظت ساعات العمل على هذا الجهاز (localStorage).')}catch{setQrMsg('ما قدرنا نحفظ ساعات العمل على الجهاز.')}}
@@ -42,7 +43,7 @@ export default function Dashboard(){
  const rewards=recent.filter(r=>r.kind==='redeem').length,near=members.filter(m=>{const b=balance(rows,m.id);return b<rules.target&&b>=rules.target-2}),ready=members.filter(m=>balance(rows,m.id)>=rules.target);
  const buckets=useMemo(()=>{const n=days===1?6:days===7?7:days===30?10:days===90?9:12,span=days*86400000/n;return Array.from({length:n},(_,i)=>{const from=now-(n-i)*span,to=from+span;return {from,count:recent.filter(e=>(e.kind==='stamp'||e.kind==='points')&&e.at>=from&&(i===n-1?e.at<=to:e.at<to)).length,label:new Intl.DateTimeFormat('ar-u-nu-latn',days===1?{hour:'numeric'}:{day:'numeric',month:'short'}).format(from)}})},[days,now,recent]);
  const peak=Math.max(1,...buckets.map(b=>b.count));
- function exportCSV(){const blob=new Blob(['\uFEFFبطاقة,عملية,رصيد العملية,التوقيت\n'+recent.map(e=>[e.member,e.kind,e.delta,new Date(e.at).toISOString()].join(',')).join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qurb-shift.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+ function exportCSV(){const blob=new Blob([toCsv([['بطاقة','عملية','رصيد العملية','التوقيت'],...recent.map(e=>[e.member,e.kind,e.delta,new Date(e.at).toISOString()])])],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qurb-shift.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
  const firstSteps=[
   {key:'card',icon:'palette',title:'صمّم بطاقة الولاء',hint:'من الاستوديو: لونك وشعارك وهدف المكافأة.',href:'/studio/',cta:'افتح الاستوديو',auto:localSteps.card||shops.length>0},
   {key:'stamp',icon:'badge-check',title:'اعمل أول ختم',hint:'افتح الكاشير واختم أول بطاقة عميل.',href:'/cashier/',cta:'افتح الكاشير',auto:rows.some(r=>r.kind==='stamp'||r.kind==='points')},

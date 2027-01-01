@@ -1,4 +1,5 @@
 'use client';
+import {toCsv} from '@/lib/csv';
 import {useEffect,useMemo,useState} from 'react';
 import {motion} from 'framer-motion';
 import {WorkspaceShell,number} from '@/components/workspace-shell';
@@ -93,7 +94,7 @@ export default function Customers(){
   const head=['الاسم','التواصل','الرصيد','الزيارات','المكافآت','آخر زيارة','فتح المحفظة (ويب)','المصدر'];
   const label=source==='cloud'?'بيانات متجرك الحقيقية':'بيانات تدريب محلية';
   const lines=[head,...visible.map(c=>[c.name,c.contact,c.balance,c.visits,c.rewards,c.last?new Date(c.last).toISOString().slice(0,10):'',walletOpened[c.id]?new Date(walletOpened[c.id]).toISOString().slice(0,10)+' (محلي)':'غير معروف',label])];
-  const blob=new Blob(['\uFEFF'+lines.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const blob=new Blob([toCsv(lines)],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qurb-customers.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
  }
  const knownOpened=rows.filter(c=>walletOpened[c.id]).length;

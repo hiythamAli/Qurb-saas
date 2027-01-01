@@ -10,6 +10,7 @@ type S={
  // بطاقة العميل
  program:'stamps'|'points'|'balance';goal:number;welcome:number;cooldownHours:number;dailyCap:number;
  combine:boolean;showNumber:boolean;pointsPerVisit:number;pointsReward:number;referral:boolean;referralReward:number;
+ invoiceMode:'invoice'|'item'|'amount';amountPerStamp:number;maxStampsPerInvoice:number;invoiceExpiryHours:number;
  // التنبيهات والعروض
  manyStampsAlert:boolean;manyStampsThreshold:number;offersAtScan:boolean;offerCooldownHours:number;
  proximityAlerts:boolean;proximityFrom:string;proximityTo:string;quietFrom:string;quietTo:string;
@@ -19,7 +20,7 @@ type S={
 const defaults:S={
  workFrom:'09:00',workTo:'22:00',workDays:'sat-thu',branchesCount:1,linkedCashiers:1,cashierPin:true,
  program:'stamps',goal:6,welcome:1,cooldownHours:2,dailyCap:2,
- combine:false,showNumber:false,pointsPerVisit:10,pointsReward:100,referral:false,referralReward:1,
+ combine:false,showNumber:false,pointsPerVisit:10,pointsReward:100,referral:false,referralReward:1,invoiceMode:'invoice',amountPerStamp:20,maxStampsPerInvoice:5,invoiceExpiryHours:24,
  manyStampsAlert:true,manyStampsThreshold:4,offersAtScan:true,offerCooldownHours:24,
  proximityAlerts:true,proximityFrom:'10:00',proximityTo:'21:00',quietFrom:'22:00',quietTo:'09:00',
  statsPeriod:'24h',
@@ -75,6 +76,14 @@ export default function Settings(){
      <label>نقاط استبدال المكافأة<input type="number" min={1} max={100000} value={s.pointsReward} onChange={e=>up('pointsReward',Number(e.target.value))}/>
       <small>يعني العميل بيحتاج {number(s.pointsPerVisit>0?Math.ceil(s.pointsReward/s.pointsPerVisit):0)} زيارة تقريبًا للمكافأة بالنقاط.</small></label>
      <label>مكافأة الإحالة (أختام)<input type="number" min={0} max={5} value={s.referralReward} onChange={e=>up('referralReward',Number(e.target.value))}/><small>للداعي والمدعو عند أول ختم.</small></label>
+    </div>
+    <div className="qs-form" style={{marginTop:14}}>
+     <label>ختم الفاتورة الذاتي<select value={s.invoiceMode} onChange={e=>up('invoiceMode',e.target.value as S['invoiceMode'])}>
+      <option value="invoice">ختم واحد لكل فاتورة</option><option value="item">ختم لكل صنف/وجبة</option><option value="amount">ختم لكل مبلغ</option></select>
+      <small>QR على الفاتورة، العميل بيمسحه وبيختم لحاله. الكاشير ما بيعمل شي، وكل فاتورة مرة وحدة بس.</small></label>
+     {s.invoiceMode==='amount'&&<label>كل كم ₪ ختم؟<input type="number" min={1} max={1000} value={s.amountPerStamp} onChange={e=>up('amountPerStamp',Math.max(1,Number(e.target.value)))}/><small>مثال: فاتورة 60 وكل 20 ختم = 3 أختام.</small></label>}
+     <label>أقصى أختام من فاتورة وحدة<input type="number" min={1} max={5} value={s.maxStampsPerInvoice} onChange={e=>up('maxStampsPerInvoice',Math.min(5,Math.max(1,Number(e.target.value))))}/><small>سقف حماية حتى لو الأصناف أو المبلغ كبار.</small></label>
+     <label>صلاحية QR الفاتورة (ساعات)<input type="number" min={1} max={72} value={s.invoiceExpiryHours} onChange={e=>up('invoiceExpiryHours',Math.min(72,Math.max(1,Number(e.target.value))))}/><small>بعدها الرمز بيبطل يشتغل، وتصويره ما بينفع.</small></label>
     </div>
     <div style={{marginTop:6}}>
      <Toggle label="تجميع المكافآت" hint="العميل بيقدر يجمّع أكثر من مكافأة ويستبدلهم مرة وحدة، بدل ما تضيع عليه." checked={s.combine} onChange={v=>up('combine',v)}/>

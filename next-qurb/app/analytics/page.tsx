@@ -1,4 +1,5 @@
 'use client';
+import {toCsv} from '@/lib/csv';
 import {useEffect,useMemo,useState} from 'react';
 import {motion} from 'framer-motion';
 import {WorkspaceShell,number} from '@/components/workspace-shell';
@@ -88,7 +89,7 @@ export default function Analytics(){
  ];
  function exportCSV(){
   const lines=[['المؤشر','القيمة','المصدر'],['عملاء نشطين',active,sourceLabel],['عملاء رجعوا',returning,sourceLabel],['نسبة الرجوع %',returnRate,sourceLabel],['أختام',stamps,sourceLabel],['مكافآت مستبدلة',rewards,sourceLabel],['أهدأ 3 ساعات',`${quietWindow.from}:00-${quietWindow.from+3}:00`,sourceLabel]];
-  const blob=new Blob(['\uFEFF'+lines.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const blob=new Blob([toCsv(lines)],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qurb-analytics.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
  }
  const hourLabel=(h:number)=>new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric'}).format(new Date(2026,0,1,h));

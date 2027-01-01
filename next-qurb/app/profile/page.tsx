@@ -35,6 +35,12 @@ export default function Profile(){
    const {error}=await c.auth.updateUser({data:{full_name:p.owner,phone:p.phone,business_name:p.store,branch:p.branch,lang:p.lang,privacy:p.privacy}});
    setMsg(error?'انحفظ على هالجهاز، بس المزامنة مع الحساب فشلت. حاول مرة ثانية.':'انحفظ وتزامن مع حسابك ✅');
   }catch{setMsg('انحفظ على هالجهاز، بس ما قدرنا نوصل للخادم للمزامنة.')}}
+ async function signOut(){
+  try{if(configured)await (await cloud()).auth.signOut()}catch{}
+  try{['qurb/profile/v1','qurb/real-wallets/v1','qurb/subscription-queue/v1'].forEach(k=>localStorage.removeItem(k))}catch{}
+  try{indexedDB.deleteDatabase('qurb-gaza-v1')}catch{}
+  location.assign('/auth/')
+ }
  return <WorkspaceShell active="profile" title="الملف الشخصي" description="بياناتك وبيانات متجرك — بتتزامن مع حسابك لما تكون مسجّل دخول." training={!configured}
   actions={<button className="work-btn primary" onClick={save}><Stamp id="check" size={19}/> حفظ الملف</button>}>
   <div className="qs-banner"><Stamp id="shield-check" size={24}/><div><b>المزامنة:</b><p>الحفظ بيخزن على جهازك وبيزامن اسمك وهاتفك واسم متجرك مع حسابك إذا مسجّل دخول. تغيير إيميل الدخول وكلمة السر من صفحة الحساب.</p></div></div>
@@ -52,7 +58,7 @@ export default function Profile(){
      <label>لغة التطبيق<select value={p.lang} onChange={e=>up('lang',e.target.value as Profile['lang'])}><option value="ar">العربية</option><option value="en">English</option><option value="de">Deutsch</option></select><small>اختيار محفوظ على الجهاز؛ ترجمة كل الشاشات لسه قيد التجهيز.</small></label>
     </div></section>
    <section className="work-panel"><div className="work-panel-head"><div><h2>الحساب والأمان</h2><p>بيانات الدخول بتتغيّر من صفحة الحساب، مش من هون.</p></div><span className="work-panel-icon"><Stamp id="key-round"/></span></div>
-    <div className="qs-actions"><a className="work-btn secondary" href="/auth/">تغيير البريد الإلكتروني</a><a className="work-btn secondary" href="/auth/">تغيير كلمة السر</a></div></section>
+    <div className="qs-actions"><a className="work-btn secondary" href="/auth/">تغيير البريد الإلكتروني</a><a className="work-btn secondary" href="/auth/">تغيير كلمة السر</a><button className="work-btn secondary" onClick={()=>void signOut()}>تسجيل الخروج ومسح بيانات هالجهاز</button></div></section>
    <section className="work-panel"><div className="work-panel-head"><div><h2>تفضيلات الخصوصية</h2><p>إنت بتقرر شو بينشاف وشو بينبعت.</p></div><span className="work-panel-icon"><Stamp id="shield-check"/></span></div>
     <div className="qs-stack">{privacyRows.map(r=><div className="qs-row" key={r.key}><div><h3>{r.title}</h3><p>{r.desc}</p></div>
      <label className="qs-switch"><input type="checkbox" checked={p.privacy[r.key]} onChange={e=>up('privacy',{...p.privacy,[r.key]:e.target.checked})}/><i/>{p.privacy[r.key]?'مفعّل':'مطفي'}</label></div>)}</div></section>

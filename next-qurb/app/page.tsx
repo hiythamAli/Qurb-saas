@@ -481,7 +481,7 @@ export default function Home(){
   <h2>زباينك أقرب مما بتفكر.</h2>
   <p>جهّز بطاقتك بثلاث دقائق، وخلي أول زبون يختم اليوم.</p>
   <a className="q3-cta big" href="/auth/">ابدأ مجانًا اليوم</a>
-  <div className="q3-foot-links"><a href="/dashboard/">لوحة التحكم</a><a href="/cashier/">الكاشير</a><a href="/wallet/">محفظتي</a><a href="#pricing">الأسعار</a><a href="/privacy/">الخصوصية</a><a href="/terms/">الشروط</a></div>
+  <div className="q3-foot-links"><a href="/dashboard/">لوحة التحكم</a><a href="/cashier/">الكاشير</a><a href="/wallet/?demo=1">تجربة العميل</a><a href="#pricing">الأسعار</a><a href="/privacy/">الخصوصية</a><a href="/terms/">الشروط</a></div>
   <small>قُرب — ولاء الحيّ، صُنع لمحلات غزة وفلسطين.</small></Reveal>
  </footer>
  </main>

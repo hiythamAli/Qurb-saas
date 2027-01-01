@@ -17,6 +17,7 @@ function Eye({open}:{open:boolean}){
 export default function Auth(){
  const [mode,setMode]=useState<Mode>('login'),[message,msg]=useState(''),[busy,wait]=useState(false),[show,setShow]=useState(false),[providers,setProviders]=useState<ProviderState|null>(null)
  const create=mode==='signup'
+ const nextPath=()=>{try{const n=new URLSearchParams(location.search).get('next')||'';return /^\/(?![/\\])[^\\\s]*$/.test(n)?n:''}catch{return ''}}
  // رابط استعادة كلمة المرور من البريد بيرجع لهون مع type=recovery بالرابط
  useEffect(()=>{if(location.hash.includes('type=recovery'))setMode('reset')
   const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1))
@@ -77,11 +78,11 @@ export default function Auth(){
       if(result.error)throw result.error
       // نفس البيانات بملفك المحلي عشان الإعداد والداشبورد يعبّوها عنك لحد ما تتزامن مع الخادم
       try{const prev=JSON.parse(localStorage.getItem('qurb/profile/v1')||'{}');localStorage.setItem('qurb/profile/v1',JSON.stringify({...prev,owner:fullName,phone,store:business,email}))}catch{}
-      syncProfileToDevice(result.data.user);if(result.data.session)location.assign('/onboarding/');else msg('انعمل حسابك. راجع بريدك لتأكيد الحساب وبعدين سجّل دخول.')
+      syncProfileToDevice(result.data.user);if(result.data.session)location.assign(nextPath()||'/onboarding/');else msg('انعمل حسابك. راجع بريدك لتأكيد الحساب وبعدين سجّل دخول.')
      }else{
       const result=await auth.signInWithPassword({email,password})
       if(result.error)throw result.error
-      syncProfileToDevice(result.data.user);if(result.data.session)location.assign('/dashboard/');else msg('راجع بريدك لتأكيد الحساب.')
+      syncProfileToDevice(result.data.user);if(result.data.session)location.assign(nextPath()||'/dashboard/');else msg('راجع بريدك لتأكيد الحساب.')
      }
     })}}>
     {create&&<>
@@ -99,7 +100,7 @@ export default function Auth(){
     {(['google','apple'] as const).map(provider=>{const on=providers?.[provider];return <Button key={provider} type="button" variant="secondary" disabled={busy||!configured} onClick={()=>go(async()=>{
       const st=providers??await providerState();setProviders(st)
       if(!st[provider]){msg(provider==='google'?'تسجيل Google لسه مش مفعّل على الخادم. ادخل بالبريد وكلمة المرور — شغال فورًا.':'تسجيل Apple لسه مش مفعّل (بيحتاج حساب مطوّر Apple). ادخل بالبريد وكلمة المرور.');return}
-      const {error}=await (await cloud()).auth.signInWithOAuth({provider,options:{redirectTo:location.origin+'/dashboard/'}});if(error)throw error
+      const {error}=await (await cloud()).auth.signInWithOAuth({provider,options:{redirectTo:location.origin+(nextPath()||'/dashboard/')}});if(error)throw error
      })}>المتابعة عبر {provider==='google'?'Google':'Apple'}{providers&&!on?' · قريبًا':''}</Button>})}
     {!configured&&<p className="q-notice">التسجيل السحابي بانتظار ربط حسابات المتجر. يمكنك تجربة الكاشير ببيانات تدريب على هذا الجهاز.</p>}
     <strong role="status">{message}</strong>

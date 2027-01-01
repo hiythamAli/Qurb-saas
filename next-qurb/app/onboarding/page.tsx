@@ -21,9 +21,9 @@ export default function Onboarding(){
  const [kind,setKind]=useState<'stamps'|'points'>('stamps');
  const [goal,setGoal]=useState(10);const [earn,setEarn]=useState(1);const [threshold,setThreshold]=useState(100);
  const [color,setColor]=useState('#123d2e');const [icon,setIcon]=useState('coffee');
- const [qr,setQr]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const [done,setDone]=useState(false);
+ const [qr,setQr]=useState('');const [merchantId,setMerchantId]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const [done,setDone]=useState(false);
  const preset=useMemo(()=>templates.find(t=>t.sector===sector)||templates[0],[sector]);
- const enroll=typeof location!=='undefined'?`${location.origin}/wallet/?store=${slug||'store'}`:'';
+ const enroll=typeof location!=='undefined'?`${location.origin}/wallet/?store=${slug||'store'}${merchantId?'&merchant_id='+merchantId:''}`:'';
  useEffect(()=>{if(step===3&&enroll)QRCode.toDataURL(enroll,{width:360,margin:1,color:{dark:'#123d2e',light:'#ffffff'}}).then(setQr).catch(()=>{})},[step,enroll]);
  function pickSector(id:string){setSector(id);const t=templates.find(x=>x.sector===id);if(t){setColor(t.color);setIcon(t.stamp);setGoal(t.goal)}}
  function next(){setMsg('');
@@ -34,7 +34,7 @@ export default function Onboarding(){
   const design={sector,name:name.trim(),slug,branch:branch.trim(),reward:reward.trim(),kind,goal,earn,threshold,color,icon,at:Date.now()};
   try{localStorage.setItem('qurb/onboarding/v1',JSON.stringify(design))}catch{}
   try{
-   if(configured){await service('create_merchant',{name:design.name,slug,branch_name:design.branch,reward_name:design.reward,target:kind==='stamps'?goal:threshold,mode:kind});setDone(true);setMsg('انعمل متجرك وبطاقتك. حط الـ QR على الكاونتر وخلّي زباينك يمسحوه.')}
+   if(configured){const created=await service('create_merchant',{name:design.name,slug,branch_name:design.branch,reward_name:design.reward,target:kind==='stamps'?goal:threshold,mode:kind});if(created?.merchant_id)setMerchantId(created.merchant_id);setDone(true);setMsg('انعمل متجرك وبطاقتك. حط الـ QR على الكاونتر وخلّي زباينك يمسحوه.')}
    else{setDone(true);setMsg('انحفظ تصميمك على هذا الجهاز (وضع تدريب). بس يتربط حسابك السحابي بينعمل المتجر فعليًا بنفس الإعدادات.')}
   }catch(e){const m=(e as Error).message||'';setMsg(/slug|unique|duplicate|already|taken/i.test(m)?'معرّف المتجر مستخدم من قبل — ارجع خطوة وغيّره.':m||'صار خطأ، حاول مرة ثانية.')}
   finally{setBusy(false)}}
