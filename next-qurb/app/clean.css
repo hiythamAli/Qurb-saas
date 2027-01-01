@@ -126,3 +126,9 @@ img,video,canvas,svg{max-width:100%}
  .dz-phone,.iphone-lock{width:min(352px,100%)}
  .work-page-heading,.work-page-heading>*{min-width:0;max-width:100%}
 }
+
+/* Root-cause mobile clip: generic .work-app input{width:100%} made the
+   registration-fields checkbox 360px wide, expanding the RTL layout
+   viewport to 395px and shifting all content right. */
+.work-app input[type=checkbox],.work-app input[type=radio]{width:20px;height:20px;min-height:20px;flex:none;padding:0}
+.work-app input,.work-app select,.work-app textarea{min-width:0;max-width:100%}
