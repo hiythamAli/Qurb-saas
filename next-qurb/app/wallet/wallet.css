@@ -90,3 +90,9 @@
 .qw-credit-bar i{display:block;height:100%;background:#d7f0a5;border-radius:99px}
 .qw-back{background:none;border:0;color:#123d2e;font:inherit;font-weight:700;font-size:16px;cursor:pointer;padding:6px 0 12px}
 [data-mode=dark] .qw-back{color:#d7f0a5}
+/* First screen = cards grid only (2027-01-01 customer request) */
+.qw-my-title{font-size:30px;color:#123d2e;margin:4px 0 2px}
+.qw-my-sub{color:#6d7a6f;margin:0 0 6px}
+[data-mode=dark] .qw-my-title{color:#d7f0a5}
+.qw-credit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:380px){.qw-credit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qw-credit{padding:12px;border-radius:15px}.qw-credit b{font-size:16px}.qw-credit small{font-size:12px}.qw-credit-chip{width:30px;height:22px}}

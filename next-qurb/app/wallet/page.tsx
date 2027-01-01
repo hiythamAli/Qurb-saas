@@ -184,7 +184,7 @@ export default function Wallet(){
 
  return <main className="qw">
   <header className="qw-top"><a className="qw-brand" href="/"><QurbMark size={34}/>قُرب</a><span className="qw-badge">{isReal?'بطاقة حقيقية':'تجربة عميل'}</span></header>
-  <ol className="qw-steps" aria-label="خطوات رحلة العميل">{steps.map((s,i)=><li key={s} className={step===i+1?'on':step>i+1?'done':''}><b>{num(i+1)}</b><span>{s}</span></li>)}</ol>
+  {!joined&&<ol className="qw-steps" aria-label="خطوات رحلة العميل">{steps.map((s,i)=><li key={s} className={step===i+1?'on':step>i+1?'done':''}><b>{num(i+1)}</b><span>{s}</span></li>)}</ol>}
   {!online&&<p className="qw-offline" role="status">أوفلاين — بطاقاتك وأختامك محفوظة وظاهرة{cachedAt?' من آخر مزامنة '+new Date(cachedAt).toLocaleString('ar-u-nu-latn'):''}. أي ختم فاتورة بينحفظ وبيتزامن لما يرجع النت.</p>}
   {!joined?<section className="qw-panel">
    <p className="qw-kicker">{params.store||params.merchantId?'وصلت من رمز QR عند الكاونتر':'بطاقة ولاء بدون تطبيق'}</p>
@@ -199,30 +199,25 @@ export default function Wallet(){
    <p className="qw-note">{uuid.test(params.merchantId)?'هاد رابط متجر حقيقي: بعد تسجيل الدخول بتنعمل بطاقتك بحسابك.':'هاي محاكاة واضحة لرحلة العميل على هالجهاز، عشان تشوف التجربة من أول مسحة لآخر استبدال.'}</p>
    {msg&&<p className="qw-msg" role="status">{msg}</p>}
   </section>:!open?<>
-   <section className="qw-panel qw-my-cards"><h2>بطاقاتي</h2><p>بطاقات ولاء متاجرك. اضغط أي بطاقة عشان تفتح تذكرتها وأختامها.</p>
+   <section className="qw-my-cards"><h1 className="qw-my-title">بطاقاتي</h1><p className="qw-my-sub">اضغط أي بطاقة عشان تشوف أختامها وتذكرتها.</p>
     <div className="qw-credit-grid">
      {isReal?wallets.map(w=><button key={w.id} className="qw-credit" onClick={()=>{setWalletId(w.id);setBalance(w.balance??null);setOpen(true)}}>
        <span className="qw-credit-top"><Stamp id="store" size={22}/><em>قُرب</em></span>
        <b>{w.merchant_name||'متجر قُرب'}</b>
        <span className="qw-credit-chip" aria-hidden="true"/>
-       <small>الأختام <span dir="ltr">{num(w.balance||0)} / {num(w.program?.target||goal)}</span></small>
+       <small><span dir="ltr">{num(w.balance||0)}/{num(w.program?.target||goal)}</span> أختام</small>
        <span className="qw-credit-bar"><i style={{width:Math.min(100,(w.balance||0)/Math.max(1,w.program?.target||goal)*100)+'%'}}/></span>
       </button>)
      :demoState.cards.filter(c=>c.joined).map(c=><button key={c.id} className="qw-credit" onClick={()=>{saveState({...demoState,activeId:c.id});setOpen(true)}} style={{background:`linear-gradient(140deg,${c.c1},${c.c2})`}}>
        <span className="qw-credit-top"><Stamp id={c.icon} size={22}/><em>قُرب</em></span>
        <b>{c.store}</b>
        <span className="qw-credit-chip" aria-hidden="true"/>
-       <small>{c.reward} · الأختام <span dir="ltr">{num(c.stamps)} / {num(c.goal)}</span></small>
+       <small>{c.reward} · <span dir="ltr">{num(c.stamps)}/{num(c.goal)}</span></small>
        <span className="qw-credit-bar"><i style={{width:(c.stamps/c.goal*100)+'%'}}/></span>
       </button>)}
     </div>
     {!isReal&&<button className="qw-secondary" onClick={addDemoStore}>جرّب بطاقة متجر ثاني</button>}
     {msg&&<p className="qw-msg" role="status">{msg}</p>}
-   </section>
-   <section className="qw-panel qw-install">
-    <div><h2>{standalone?'البطاقة مثبّتة على جوالك ✅':'ثبّت بطاقاتك على شاشة جوالك'}</h2><p>{standalone?'افتحها من أيقونة قُرب، وبتشتغل حتى لو النت ضعيف.':'بدون متجر تطبيقات: أيقونة قُرب على الشاشة الرئيسية، وبطاقاتك بتفتح بضغطة.'}</p></div>
-    {!standalone&&<button className="qw-primary" onClick={install}>إضافة للشاشة الرئيسية</button>}
-    {installMsg&&<p className="qw-msg" role="status">{installMsg}</p>}
    </section>
   </>:<>
    <button className="qw-back" onClick={()=>setOpen(false)}>› كل بطاقاتي</button>
