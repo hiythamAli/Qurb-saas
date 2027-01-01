@@ -4,6 +4,7 @@ import {WorkspaceShell,number} from '@/components/workspace-shell';
 import {Stamp} from '@/features/studio/Artwork';
 import {configured} from '@/lib/cloud';
 import {IPhoneLockScreen} from '@/components/iphone-lock-screen';
+import {templates,sectors,type Sector} from '@/features/studio/catalog';
 import '../workspace-sections.css';
 import './design.css';
 
@@ -73,7 +74,7 @@ export default function Design(){
  const [logoImg,setLogoImg]=useState('');const [coverImg,setCoverImg]=useState('');
  const [stampEmptyImg,setStampEmptyImg]=useState('');const [stampFullImg,setStampFullImg]=useState('');
  const [uploadErr,setUploadErr]=useState('');const [newField,setNewField]=useState('');
- const [notifImg,setNotifImg]=useState('');const [previewLang,setPreviewLang]=useState<'ar'|'en'>('ar');
+ const [notifImg,setNotifImg]=useState('');const [sector,setSector]=useState<Sector|'all'>('all');const [previewLang,setPreviewLang]=useState<'ar'|'en'>('ar');
 
  useEffect(()=>{try{const r=localStorage.getItem('qurb/design/v1');if(r){const p=JSON.parse(r);const rename=(f:string)=>f==='البريد الإلكتروني'?'البريد':f==='عيد الميلاد'?'تاريخ الميلاد':f;const fields=[...new Set(['الاسم',...(p.fields||defaults.fields).map(rename)])];const requiredFields=[...new Set(['الاسم',...(p.requiredFields||[]).map(rename)])];setD({...defaults,...p,fields,requiredFields,layout:p.layout==='ring'?'arc':(p.layout||defaults.layout),stampSource:p.stampSource==='image'?'icon':(p.stampSource||defaults.stampSource),shape:p.shape==='square'||p.shape==='squircle'?'square':'circle',c1:p.c1||p.color||defaults.c1})}}catch{}},[]);
  const patch=(p:Partial<D>)=>{setD(x=>{const n={...x,...p};n.color=n.c1;return n});setDirty(true);setMsg('')};
@@ -200,7 +201,7 @@ export default function Design(){
       <span className="dz-reg-stamps">{Array.from({length:Math.min(d.goal,6)},(_,i)=>stampEl(i))}</span></span></div>;
 
  return <WorkspaceShell active="design" title="استوديو تصميم البطاقة" description="بطاقة ولاء فاخرة بهوية قُرب ومحلك — أختام وغلاف وتسجيل وإشعار، والمعاينة فورية." training={!configured}
-  actions={<><a className="work-btn secondary" href="/studio/">استوديو البطاقات الكامل</a><span className="qs-badge demo">محفوظ على الجهاز فقط</span></>}>
+  actions={<><span className="qs-badge demo">محفوظ على الجهاز فقط</span></>}>
   <div className="qs-banner"><Stamp id="shield-check" size={24}/><div><b>بصراحة: التصميم بينحفظ على جهازك بس، والصور المرفوعة للمعاينة فقط.</b><p>ما بينرفع شي ولا بيننشر على بطاقات العملاء إلا مع ربط حساب المتجر. كل المعاينات توضيحية، وتطبيق انتهاء الأختام فعليًا بيتم مع الحساب.</p></div></div>
 
   <div className="dz-toolbar">
@@ -222,6 +223,20 @@ export default function Design(){
    </div>
   </section>
 
+  <section className="dz-gallery" aria-label="قوالب الاستوديو حسب النشاط">
+   <div className="dz-gallery-head"><h2>قوالب حسب نشاطك</h2><small>قوالب الاستوديو اندمجت هنا: اختر نشاطك واضغط قالب، وبيتطبّق على بطاقة الكريدت كارد فوق معاينتها. اسم محلك ومكافأتك بيضلوا.</small></div>
+   <div className="dz-seg" role="group" aria-label="تصفية القوالب حسب النشاط">
+    <button aria-pressed={sector==='all'} onClick={()=>setSector('all')}>الكل</button>
+    {(Object.keys(sectors) as Sector[]).map(k=><button key={k} aria-pressed={sector===k} onClick={()=>setSector(k)}>{sectors[k][0]}</button>)}
+   </div>
+   <div className="dz-gallery-row">{templates.filter(t=>sector==='all'||t.sector===sector).map(t=><button key={t.id} className="dz-preset" aria-label={`تطبيق قالب ${t.title[0]}`}
+     onClick={()=>patch({c1:t.color,c2:t.accent,angle:140,icon:t.stamp,goal:t.goal,stampColor:t.paper,logoBg:t.paper,pattern:'dots',finish:'gloss'})}>
+     <span className="dz-preset-card" style={{background:`linear-gradient(140deg,${t.color},${t.accent})`,'--dz-stamp':t.paper,'--dz-stamp-ink':t.color} as React.CSSProperties}>
+       <span className="dz-preset-stamps">{[0,1,2,3].map(i=><i key={i} className={`dz-stamp dz-shape-${d.shape}${i<2?' on':''}`}>{i<2&&<Stamp id={t.stamp} size={13}/>}</i>)}</span>
+     </span><b>{t.title[0]}</b><small>{sectors[t.sector][0]} · {number(t.goal)} أختام</small></button>)}
+   </div>
+  </section>
+
   <div className="dz-layout">
    <section className="work-panel dz-controls">
     <div className="dz-section"><h2><span>1</span> هوية البطاقة وقواعدها</h2>
@@ -230,7 +245,7 @@ export default function Design(){
       <label>المكافأة<input value={d.reward} maxLength={40} onChange={e=>up('reward',e.target.value)}/></label>
      </div>
      <label className="dz-range">عدد الأختام للمكافأة <output><bdi dir="ltr">{number(d.goal)}</bdi></output>
-      <input type="range" min={3} max={12} step={1} value={d.goal} onChange={e=>up('goal',Number(e.target.value))}/></label>
+      <input type="range" min={3} max={15} step={1} value={d.goal} onChange={e=>up('goal',Number(e.target.value))}/></label>
 
      <p className="dz-label">انتهاء الأختام</p>
      <div className="dz-seg" role="group" aria-label="انتهاء الأختام">

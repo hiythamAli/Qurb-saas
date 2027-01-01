@@ -5,7 +5,7 @@ import {qurbEase, qurbSpring} from './motion';
 const links = [
   ['/cashier/', 'الكاشير'],
   ['/wallet/', 'بطاقتي'],
-  ['/studio/', 'الاستوديو'],
+  ['/design/', 'التصميم'],
   ['/dashboard/', 'التقارير'],
 ] as const;
 

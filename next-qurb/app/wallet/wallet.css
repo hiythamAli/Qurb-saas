@@ -75,3 +75,18 @@
 @keyframes q-scan{from{top:12%}to{top:86%}}
 @media(prefers-reduced-motion:reduce){.q-scan-line{animation:none;top:50%}}
 .qw-offline{background:#fff3cd;color:#6b5410;border-radius:12px;padding:10px 13px;font-weight:700;text-align:center}
+/* Credit-card grid: tap a card -> its ticket opens */
+.qw-credit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media(max-width:380px){.qw-credit-grid{grid-template-columns:1fr}}
+.qw-credit{aspect-ratio:1.586;border:0;border-radius:18px;padding:16px;color:#fff;background:linear-gradient(140deg,#123d2e,#1f6a4a);font:inherit;text-align:start;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:0 14px 30px rgba(18,61,46,.22);position:relative;overflow:hidden;transition:transform .18s ease}
+.qw-credit:active{transform:scale(.97)}
+.qw-credit:after{content:'';position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(215,240,165,.14);inset-inline-end:-55px;top:-70px}
+.qw-credit-top{display:flex;justify-content:space-between;align-items:center;color:#d7f0a5;position:relative;z-index:1}
+.qw-credit-top em{font-style:normal;font-weight:700}
+.qw-credit b{font-size:19px;position:relative;z-index:1}
+.qw-credit-chip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#f3e5c3,#d9b45b);position:relative;z-index:1;margin-top:auto}
+.qw-credit small{opacity:.9;position:relative;z-index:1}
+.qw-credit-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;position:relative;z-index:1}
+.qw-credit-bar i{display:block;height:100%;background:#d7f0a5;border-radius:99px}
+.qw-back{background:none;border:0;color:#123d2e;font:inherit;font-weight:700;font-size:16px;cursor:pointer;padding:6px 0 12px}
+[data-mode=dark] .qw-back{color:#d7f0a5}

@@ -29,7 +29,7 @@ export default function Wallet(){
  const [signedIn,setSignedIn]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false)
  const [msg,setMsg]=useState(''),[qr,setQr]=useState(''),[expires,setExpires]=useState(0),[balance,setBalance]=useState<number|null>(null)
  const [installEvent,setInstallEvent]=useState<InstallEvent|null>(null),[standalone,setStandalone]=useState(false),[ios,setIos]=useState(false),[installMsg,setInstallMsg]=useState('')
- const [redeemOpen,setRedeemOpen]=useState(false),[notif,setNotif]=useState(''),[online,setOnline]=useState(true),[cachedAt,setCachedAt]=useState(0)
+ const [redeemOpen,setRedeemOpen]=useState(false),[open,setOpen]=useState(false),[notif,setNotif]=useState(''),[online,setOnline]=useState(true),[cachedAt,setCachedAt]=useState(0)
  const installRef=useRef<InstallEvent|null>(null)
  const real=wallets.find(w=>w.id===walletId)||wallets[0]
  const isReal=Boolean(real),joined=isReal||demo.joined
@@ -116,7 +116,7 @@ export default function Wallet(){
    if(uuid.test(params.merchantId)&&configured&&signedIn){await service('enroll',{merchant_id:params.merchantId});await loadReal();return}
    const existing=demoState.cards.find(c=>c.store===design.store)
    saveDemo({...(existing||demo),id:existing?.id||('store-'+design.store),joined:true,name:name.trim(),phone:phone.trim(),store:design.store,reward:design.reward,goal:design.goal,c1:design.c1,c2:design.c2,icon:design.icon,shape:design.shape,stamps:Math.max(existing?.stamps||0,1),history:[{at:Date.now(),label:'انضممت وخدت أول ختم'},...(existing?.history||[])]})
-   setMsg('أهلًا فيك! بطاقتك انعملت وأول ختم انضاف.')
+   setOpen(true);setMsg('أهلًا فيك! بطاقتك انعملت وأول ختم انضاف.')
   }catch(err){setMsg((err as Error).message||'ما كمل الانضمام، جرّب مرة ثانية.')}finally{setBusy(false)}
  }
  async function install(){
@@ -159,7 +159,7 @@ export default function Wallet(){
   const base:DemoCard=existing||{...demoCard0,id:'store-'+c.store,joined:true,name:customerName,phone:demoState.phone,store:c.store,reward:'مكافأة '+c.store,goal:6,c1:'#7a3b12',c2:'#b96a25',icon:'coffee'}
   const nextStamps=Math.min(base.goal,base.stamps+c.stamps)
   saveState({...demoState,pendingClaim:undefined,activeId:base.id,cards:demoState.cards.some(x=>x.id===base.id)?demoState.cards.map(x=>x.id===base.id?{...base,stamps:nextStamps,history:[{at:Date.now(),label:'ختم فاتورة '+c.invoice+' · +'+num(c.stamps)},...base.history]}:x):[...demoState.cards,{...base,stamps:nextStamps,history:[{at:Date.now(),label:'انعملت بطاقة '+c.store+' وختم فاتورة '+c.invoice+' · +'+num(c.stamps)}]}]})
-  setMsg('انضاف '+num(c.stamps)+' ختم لبطاقة '+c.store+' لحاله ✅ هالفاتورة ما بتنختم مرة ثانية.')
+  setOpen(true);setMsg('انضاف '+num(c.stamps)+' ختم لبطاقة '+c.store+' لحاله ✅ هالفاتورة ما بتنختم مرة ثانية.')
  }
  useEffect(()=>{const raw=params.claim||demoState.pendingClaim;if(raw&&(demo.joined||isReal))applyClaim(raw)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,7 +198,34 @@ export default function Wallet(){
    </form>
    <p className="qw-note">{uuid.test(params.merchantId)?'هاد رابط متجر حقيقي: بعد تسجيل الدخول بتنعمل بطاقتك بحسابك.':'هاي محاكاة واضحة لرحلة العميل على هالجهاز، عشان تشوف التجربة من أول مسحة لآخر استبدال.'}</p>
    {msg&&<p className="qw-msg" role="status">{msg}</p>}
-  </section>:<>
+  </section>:!open?<>
+   <section className="qw-panel qw-my-cards"><h2>بطاقاتي</h2><p>بطاقات ولاء متاجرك. اضغط أي بطاقة عشان تفتح تذكرتها وأختامها.</p>
+    <div className="qw-credit-grid">
+     {isReal?wallets.map(w=><button key={w.id} className="qw-credit" onClick={()=>{setWalletId(w.id);setBalance(w.balance??null);setOpen(true)}}>
+       <span className="qw-credit-top"><Stamp id="store" size={22}/><em>قُرب</em></span>
+       <b>{w.merchant_name||'متجر قُرب'}</b>
+       <span className="qw-credit-chip" aria-hidden="true"/>
+       <small>الأختام <span dir="ltr">{num(w.balance||0)} / {num(w.program?.target||goal)}</span></small>
+       <span className="qw-credit-bar"><i style={{width:Math.min(100,(w.balance||0)/Math.max(1,w.program?.target||goal)*100)+'%'}}/></span>
+      </button>)
+     :demoState.cards.filter(c=>c.joined).map(c=><button key={c.id} className="qw-credit" onClick={()=>{saveState({...demoState,activeId:c.id});setOpen(true)}} style={{background:`linear-gradient(140deg,${c.c1},${c.c2})`}}>
+       <span className="qw-credit-top"><Stamp id={c.icon} size={22}/><em>قُرب</em></span>
+       <b>{c.store}</b>
+       <span className="qw-credit-chip" aria-hidden="true"/>
+       <small>{c.reward} · الأختام <span dir="ltr">{num(c.stamps)} / {num(c.goal)}</span></small>
+       <span className="qw-credit-bar"><i style={{width:(c.stamps/c.goal*100)+'%'}}/></span>
+      </button>)}
+    </div>
+    {!isReal&&<button className="qw-secondary" onClick={addDemoStore}>جرّب بطاقة متجر ثاني</button>}
+    {msg&&<p className="qw-msg" role="status">{msg}</p>}
+   </section>
+   <section className="qw-panel qw-install">
+    <div><h2>{standalone?'البطاقة مثبّتة على جوالك ✅':'ثبّت بطاقاتك على شاشة جوالك'}</h2><p>{standalone?'افتحها من أيقونة قُرب، وبتشتغل حتى لو النت ضعيف.':'بدون متجر تطبيقات: أيقونة قُرب على الشاشة الرئيسية، وبطاقاتك بتفتح بضغطة.'}</p></div>
+    {!standalone&&<button className="qw-primary" onClick={install}>إضافة للشاشة الرئيسية</button>}
+    {installMsg&&<p className="qw-msg" role="status">{installMsg}</p>}
+   </section>
+  </>:<>
+   <button className="qw-back" onClick={()=>setOpen(false)}>› كل بطاقاتي</button>
    <section className="qw-card qw-ticket" style={cardStyle} aria-label="بطاقة ولاء على شكل تذكرة">
     <div className="qw-card-head"><span className="qw-logo"><Stamp id={design.icon} size={25}/></span><div><b>{storeName}</b><small>بطاقة ولاء · {customerName}</small></div><em>قُرب</em></div>
     <div className="qw-route"><span>{storeName}</span><i>✈</i><span>{rewardName}</span></div>
@@ -211,13 +238,6 @@ export default function Wallet(){
     <div className="qw-ticket-stub"><div><small>الراكب</small><b>{customerName}</b></div><div><small>المتجر</small><b>{storeName}</b></div><div><small>الأختام</small><b dir="ltr">{num(stamps)} / {num(goal)}</b></div><div className="qw-barcode" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{width:(i%4===0?3:i%3===0?1:2)+'px'}}/>)}</div></div>
    <div className="qw-ticket-scanner"><h2>امسح فاتورتك واختم لحالك</h2><p>وجّه الكاميرا المربعة على QR الفاتورة. بنختار بطاقة هالمتجر وبنضيف الختم مرة وحدة بس.</p>
     <Scanner square autoNext={false} label="📷 افتح ماسح الفاتورة" onCode={scannedInvoice}/></div>
-   </section>
-   <section className="qw-panel"><h2>بطاقاتي</h2><p>كل متجر إله تذكرته لحال. امسح فاتورة متجر، وبنفتح بطاقته ونختمها لحالنا.</p>
-    <div className="qw-cards-strip">
-     {isReal?wallets.map(w=><button key={w.id} className={w.id===real?.id?'on':''} onClick={()=>{setWalletId(w.id);setBalance(w.balance??null)}}><b>{w.merchant_name||'متجر قُرب'}</b><small dir="ltr">{num(w.balance||0)} / {num(w.program?.target||goal)}</small></button>)
-     :demoState.cards.filter(c=>c.joined).map(c=><button key={c.id} className={c.id===demo.id?'on':''} onClick={()=>saveState({...demoState,activeId:c.id})} style={{background:`linear-gradient(140deg,${c.c1},${c.c2})`}}><b>{c.store}</b><small>{c.reward} · <span dir="ltr">{num(c.stamps)} / {num(c.goal)}</span></small></button>)}
-    </div>
-    {!isReal&&<button className="qw-secondary" onClick={addDemoStore}>جرّب بطاقة متجر ثاني</button>}
    </section>
    <section className="qw-panel qw-install">
     <div><h2>{standalone?'البطاقة مثبّتة على جوالك ✅':'ثبّت البطاقة على شاشة جوالك'}</h2><p>{standalone?'افتحها من أيقونة قُرب، وبتشتغل حتى لو النت ضعيف.':'بدون متجر تطبيقات: أيقونة قُرب على الشاشة الرئيسية، وبطاقتك بتفتح بضغطة.'}</p></div>

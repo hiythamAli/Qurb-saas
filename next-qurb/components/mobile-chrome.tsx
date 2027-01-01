@@ -10,7 +10,6 @@ export const NAV=[
  {id:'customers',title:'العملاء',icon:'person-standing',href:'/customers/'},
  {id:'notifications',title:'الإشعارات',icon:'alarm-clock',href:'/notifications/'},
  {id:'analytics',title:'التحليلات والتقارير',icon:'activity',href:'/analytics/'},
- {id:'studio',title:'استوديو البطاقات',icon:'palette',href:'/studio/'},
  {id:'automations',title:'الرسائل التلقائية',icon:'alarm-clock',href:'/automations/'},
  {id:'design',title:'التصميم',icon:'palette',href:'/design/'},
  {id:'branches',title:'الفروع',icon:'building',href:'/branches/'},

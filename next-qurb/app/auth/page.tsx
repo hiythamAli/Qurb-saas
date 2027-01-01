@@ -104,7 +104,7 @@ export default function Auth(){
      })}>المتابعة عبر {provider==='google'?'Google':'Apple'}{providers&&!on?' · قريبًا':''}</Button>})}
     {!configured&&<p className="q-notice">التسجيل السحابي بانتظار ربط حسابات المتجر. يمكنك تجربة الكاشير ببيانات تدريب على هذا الجهاز.</p>}
     <strong role="status">{message}</strong>
-    <a href="/dashboard/">تجربة لوحة التحكم الجديدة</a><a href="/cashier/">تجربة الكاشير</a><a href="/studio/">استوديو البطاقات</a>
+    <a href="/dashboard/">تجربة لوحة التحكم الجديدة</a><a href="/cashier/">تجربة الكاشير</a><a href="/design/">التصميم</a>
    </form>}
  </Shell>
 }
