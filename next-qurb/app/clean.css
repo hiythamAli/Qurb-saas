@@ -1,0 +1,117 @@
+/* Qurb clean UI — simple, light, uncrowded (Nuqtaty-like ease, Qurb colors).
+   Loaded last; authoritative over liquid-glass for workspace surfaces. */
+:root{--surface:#f6f7f4;--panel:#fff;--line:#e5eae1;--ink:#17241c}
+body{background:#f6f7f4;background-image:none;font-size:15px}
+.q-panel,.q-box,.q-form,.work-app .work-panel,.work-app .work-stat,.work-app .work-toolbar,.work-app .qs-card,.work-app .qs-banner,.work-app .work-notice{
+ background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ border:1px solid #e5eae1!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(18,61,46,.04)!important}
+.work-app{--w-bg:#f6f7f4;--w-paper:#fff;--w-ink:#17241c;--w-muted:#6d7a6f;--w-line:#e5eae1;--w-tint:#eef4e6;font-size:14.5px;background:#f6f7f4;grid-template-columns:218px minmax(0,1fr)}
+.work-app .work-sidebar{background:#fff!important;color:#3c4a3f;border-inline-end:1px solid #e5eae1;box-shadow:none!important;padding:18px 14px;gap:16px;backdrop-filter:none!important}
+.work-app .work-brand{font-size:26px;color:#123d2e;padding:0 6px}.work-app .work-brand img{width:34px;height:34px}
+.work-app .work-shop{background:#f2f6ec;border:1px solid #e5eae1;padding:10px}.work-app .work-shop-icon{width:36px;height:36px;border-radius:10px}
+.work-app .work-shop small{color:#6d7a6f;font-size:12px}
+.work-app .work-sidebar nav{gap:3px}
+.work-app .work-sidebar nav a,.work-app .work-sidebar-bottom a{min-height:42px;padding:8px 11px;border-radius:10px;color:#4a584d;font-size:14px;gap:10px}
+.work-app .work-sidebar nav a:hover,.work-app .work-sidebar-bottom a:hover{background:#f2f6ec;color:#123d2e}
+.work-app .work-sidebar nav a.active{background:#e7f3cf;color:#123d2e;box-shadow:none;border:0;backdrop-filter:none}
+.work-app .work-sidebar-note{color:#8a968c;border-top-color:#e5eae1}
+.work-app .work-topbar{height:56px;background:#fff!important;backdrop-filter:none!important;border-bottom:1px solid #e5eae1;padding:0 20px;box-shadow:none}
+.work-app .work-content{max-width:1120px;padding:24px 20px 64px;gap:14px}
+.work-app .work-page-heading h1{font-size:23px;margin-bottom:3px}
+.work-app .work-page-heading p,.work-app .work-panel-head p,.work-app .work-toolbar p{font-size:13px}
+.work-app .work-panel{padding:18px}
+.work-app .work-panel-head{margin-bottom:14px}
+.work-app .work-panel h2,.work-app .work-toolbar h2{font-size:17px}
+.work-app .work-btn{min-height:40px;padding:8px 15px;border-radius:10px;font-size:14px!important;box-shadow:none!important}
+.work-app .work-btn.primary{background:#123d2e}.work-app .work-btn.secondary{background:#fff;border-color:#dfe6da}
+.work-app input,.work-app select,.work-app textarea{min-height:42px;padding:9px 12px;border-radius:10px;background:#fff!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #dfe6da}
+.work-app label{gap:5px;font-size:14px}
+.work-app .work-stat{padding:16px;gap:5px}
+.work-app .work-stat-icon,.work-app .work-panel-icon,.work-app .work-action-icon{width:36px;height:36px;border-radius:10px;margin-bottom:2px}
+.work-app .work-stat>strong{font-size:28px}.work-app .work-stat>span:nth-child(2){font-size:13.5px}
+.work-app .work-kpis{gap:11px}.work-app .work-dashboard-grid,.work-app .work-cashier-grid{gap:13px}
+.work-app .work-welcome{min-height:0;padding:22px;border-radius:16px;gap:18px}
+.work-app .work-welcome h2{font-size:24px}.work-app .work-welcome p{margin:6px 0 14px;font-size:14px}
+.work-app .work-welcome-ticket{width:170px;padding:14px}.work-app .work-welcome-ticket b{font-size:32px}
+.work-app .work-table{font-size:13.5px}.work-app .work-table td{padding:10px}.work-app .work-table th{padding:9px 10px;background:#f2f6ec}
+.work-app .work-customer-avatar{width:34px;height:34px;font-size:17px;border-radius:9px}
+.work-app .work-member-list button{min-height:54px;padding:8px 10px;background:#fff;box-shadow:none}
+.work-app .work-client-card{padding:16px;border-radius:14px;box-shadow:none}
+.work-app .work-client-avatar{width:42px;height:42px;border-radius:11px}
+.work-app .work-client-info h3{font-size:20px}.work-app .work-client-balance b{font-size:25px}
+.work-app .work-cashier-stamps{gap:6px;margin:14px 0 10px}.work-app .work-cashier-stamps>span{height:38px}
+.work-app .work-quantity button{min-height:42px;font-size:17px}
+.work-app .work-action-primary{min-height:48px;font-size:16px!important}
+.work-app .work-operation-tabs button{min-height:40px}
+.work-app .work-notice{padding:10px 13px;font-size:13.5px;background:#f2f6ec!important}
+.work-app .qs-card{padding:16px}.work-app .qs-grid{gap:12px}.work-app .qs-stack{gap:12px}
+.work-app .work-env,.work-app .work-network,.work-app .work-queue-pill{min-height:34px;padding:6px 10px;font-size:12.5px;background:#fff;backdrop-filter:none;box-shadow:none}
+.work-app .work-avatar{width:35px;height:35px;border-radius:10px}
+/* Cashier scan: compact, light, camera first */
+.work-app .work-scan-area{background:#f2f6ec;color:#123d2e;padding:16px 14px 12px;border:1px dashed #b9cba6;border-radius:14px}
+.work-app .work-scan-graphic{width:72px;height:72px;margin:0 auto 10px;color:#123d2e}
+.work-app .work-scan-graphic i{border-color:#7d9a63;width:17px;height:17px}
+.work-app .work-scan-graphic>span{background:#7d9a63;box-shadow:none}
+.work-app .work-scan-area .work-btn{min-height:44px}
+.work-app .work-scan-area .work-btn.primary{background:#123d2e;color:#fff}
+.work-app .work-scan-area .work-btn.secondary{background:#fff;color:#123d2e;border:1px solid #dfe6da}
+.work-app .work-scan-area video{max-width:100%;aspect-ratio:4/3;object-fit:cover;background:#102d21}
+.work-app .work-scan-area p{color:#4a584d}
+/* Drawer light too */
+@media(max-width:760px){
+ .work-app .work-content{padding:18px 14px calc(96px + env(safe-area-inset-bottom));gap:12px;max-width:640px}
+ .work-app .work-page-heading h1{font-size:22px}
+ .work-app .work-panel{padding:15px}
+ .work-app .work-stat{padding:13px}.work-app .work-stat>strong{font-size:24px}
+ .work-app .work-welcome{padding:18px}.work-app .work-welcome h2{font-size:21px}
+ .q-drawer{background:#fff;color:#3c4a3f}
+ .q-drawer-brand{color:#123d2e;font-size:24px}
+ .q-drawer-close{border-color:#e5eae1;color:#123d2e}
+ .q-drawer nav a,.q-drawer-foot a{color:#4a584d;min-height:44px;font-size:14px}
+ .q-drawer nav a.active{background:#e7f3cf;color:#123d2e}
+ .q-drawer-foot{border-top-color:#e5eae1}
+ .work-app .work-topbar{height:54px;padding:0 12px}
+}
+[data-mode=dark] body{background:#0b1a14}
+[data-mode=dark] .work-app{--w-bg:#0b1a14;--w-paper:#142820;--w-ink:#eef3e6;--w-line:#d7f0a525;background:#0b1a14}
+[data-mode=dark] .work-app .work-panel,[data-mode=dark] .work-app .work-stat,[data-mode=dark] .work-app .qs-card{background:#142820!important;border-color:#d7f0a525!important}
+[data-mode=dark] .work-app .work-sidebar,[data-mode=dark] .work-app .work-topbar{background:#10231a!important}
+[data-mode=dark] .work-app .work-sidebar nav a{color:#c6d6c8}
+[data-mode=dark] .work-app input,[data-mode=dark] .work-app select,[data-mode=dark] .work-app textarea{background:#142820!important;color:#eef3e6}
+
+/* Auth: centered clean card */
+.q-auth .q-section{max-width:520px;margin:5vh auto;padding:36px 34px;background:#fff;border:1px solid #e3ead9;border-radius:28px;box-shadow:0 24px 60px rgba(18,61,46,.10);text-align:center}
+.q-auth h1{font-size:34px;margin:0 0 22px;text-align:center}
+.q-auth .q-row{justify-content:center}
+.q-auth .q-form{max-width:none;margin:18px auto 0;text-align:start;gap:16px}
+.q-auth .q-form input{min-height:52px;font-size:16px;border-radius:14px;width:100%;box-sizing:border-box}
+.q-auth .q-form button{min-height:52px;border-radius:14px;font-size:16px;width:100%}
+.q-auth .q-form a{text-align:center}
+[data-mode=dark] .q-auth .q-section{background:#142820;border-color:#d7f0a533}
+@media(max-width:640px){.q-auth .q-section{margin:18px 14px;padding:28px 20px}.q-auth h1{font-size:29px}}
+
+/* Mobile overflow guard: safe margins, centered, no clipped side */
+html,body{max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+@media(max-width:760px){
+ .work-app{display:block!important;width:100%;max-width:100vw;overflow-x:clip}
+ .work-main{width:100%;max-width:100vw;min-width:0;overflow-x:clip}
+ .work-app .work-content{width:100%;max-width:640px;margin-inline:auto;padding-inline:16px;grid-template-columns:minmax(0,1fr)}
+ .work-content>*,.work-panel,.qs-card,.qs-grid,.qs-stack,.work-dashboard-grid,.work-cashier-grid{min-width:0;max-width:100%}
+ .qs-grid,.qs-cards,.work-dashboard-grid,.work-cashier-grid{grid-template-columns:minmax(0,1fr)!important}
+ .qs-segments{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .qs-form,.qs-fields{grid-template-columns:minmax(0,1fr)!important}
+ .work-table-wrap{max-width:100%;overflow-x:auto}
+ .work-topbar{width:100%;max-width:100vw}
+ .q-wrap{width:calc(100% - 32px)}
+}
+@media(max-width:760px){
+ .q-acc{scroll-margin-top:70px}
+ .q-acc .work-panel-head,.q-acc>h2{cursor:pointer;position:relative;padding-inline-end:28px}
+ .q-acc .work-panel-head::after,.q-acc>h2::after{content:'⌄';position:absolute;inset-inline-end:2px;top:0;font-size:20px;color:#123d2e;transition:transform .25s}
+ .q-acc-closed .work-panel-head::after,.q-acc-closed>h2::after{transform:rotate(-90deg)}
+ .q-acc-closed>*:not(.work-panel-head):not(h2){display:none!important}
+ .q-acc-closed .work-panel-head{margin-bottom:0}
+ .q-acc-closed .work-panel-head p{display:none}
+}

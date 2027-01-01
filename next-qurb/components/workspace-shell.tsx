@@ -1,31 +1,30 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
-import {AnimatePresence,MotionConfig,motion} from 'framer-motion';
+import {MotionConfig,motion} from 'framer-motion';
 import {qurbSpring} from './motion';
 import {Stamp} from '@/features/studio/Artwork';
 import '../app/workspace-v2.css';
+import {MobileChrome,NAV as navigation} from './mobile-chrome';
 
-const navigation=[
- {id:'dashboard',title:'نظرة عامة',icon:'activity',href:'/preview/dashboard/'},
- {id:'cashier',title:'الكاشير',icon:'scan-line',href:'/preview/cashier/'},
- {id:'studio',title:'استوديو البطاقات',icon:'palette',href:'/preview/studio/'},
- {id:'wallet',title:'محفظة العميل',icon:'wallet-cards',href:'/preview/wallet/'},
-] as const;
-export function WorkspaceShell({active,title,description,training,actions,children}:{active:'dashboard'|'cashier',title:string,description:string,training:boolean,actions?:ReactNode,children:ReactNode}){
- const [eco,setEco]=useState(false),[menu,setMenu]=useState(false);
+export function WorkspaceShell({active,title,description,training,actions,children}:{active:string,title:string,description:string,training:boolean,actions?:ReactNode,children:ReactNode}){
+ const [eco,setEco]=useState(false),[trial,setTrial]=useState<number|null>(null);
+ useEffect(()=>{try{const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Gaza'}).format(new Date());if(localStorage.getItem('qurb-trial-dismissed')===today)return;let start=Number(localStorage.getItem('qurb-trial-start'));if(!Number.isFinite(start)||start<=0){start=Date.now();localStorage.setItem('qurb-trial-start',String(start))}setTrial(Math.max(0,30-Math.floor((Date.now()-start)/86400000)))}catch{}},[]);
+ const dismissTrial=()=>{try{localStorage.setItem('qurb-trial-dismissed',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Gaza'}).format(new Date()))}catch{}setTrial(null)};
+ useEffect(()=>{if(window.innerWidth>760)return;const panels=[...document.querySelectorAll<HTMLElement>('.work-content .work-panel,.work-content .qs-card')].filter(p=>p.querySelector('h2'));if(panels.length<4)return;panels.forEach((p,i)=>{p.classList.add('q-acc');if(i>0)p.classList.add('q-acc-closed')});const onClick=(e:Event)=>{const t=e.target as HTMLElement;const head=t.closest('.work-panel-head,h2');const panel=head?.closest('.q-acc') as HTMLElement|null;if(!panel||t.closest('button,a,input,select,textarea,label'))return;panel.classList.toggle('q-acc-closed');if(!panel.classList.contains('q-acc-closed'))setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),60)};document.addEventListener('click',onClick);return()=>document.removeEventListener('click',onClick)},[]);
  useEffect(()=>{const doc=document.documentElement;const update=()=>setEco(doc.dataset.mode==='eco');update();const observer=new MutationObserver(update);observer.observe(doc,{attributes:true,attributeFilter:['data-mode']});return()=>observer.disconnect()},[]);
  return <MotionConfig reducedMotion={eco?'always':'user'}><main className="work-app" dir="rtl" lang="ar">
-  <aside className={'work-sidebar '+(menu?'open':'')}><a className="work-brand" href="/preview/"><img src="/preview/brand/qurb-mark.svg" alt=""/><strong>قُرب</strong></a>
+  <aside className="work-sidebar"><a className="work-brand" href="/"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#d7f0a5"/><g fill="none" stroke="#123d2e" strokeWidth="3.3"><rect x="11" y="11" width="42" height="42" rx="8"/><rect x="18.5" y="18.5" width="27" height="27" rx="6"/><rect x="26" y="26" width="12" height="12" rx="3.6"/></g></svg><strong>قُرب</strong></a>
    <div className="work-shop"><span className="work-shop-icon"><Stamp id="store" size={24}/></span><div><strong>{training?'مخبز الحارة':'مساحة المتجر'}</strong><small>{training?'متجر تدريبي':'مساحة العمل'}</small></div></div>
    <nav aria-label="أقسام المنصة">{navigation.map(n=><a key={n.id} href={n.href} aria-current={n.id===active?'page':undefined} className={n.id===active?'active':''}><Stamp id={n.icon} size={21}/><span>{n.title}</span>{n.id===active&&<motion.i layoutId="work-active-nav" transition={qurbSpring}/>}</a>)}</nav>
-   <div className="work-sidebar-bottom"><a href="/preview/auth/"><Stamp id="key-round" size={20}/> الحساب</a><a href="/preview/"><Stamp id="house" size={20}/> الموقع التعريفي</a><div className="work-sidebar-note">قُرب · مساحة العمل</div></div>
+   <div className="work-sidebar-bottom"><a href="/profile/"><Stamp id="person-standing" size={20}/> الملف الشخصي</a><a href="/auth/"><Stamp id="key-round" size={20}/> الحساب</a><a href="/"><Stamp id="house" size={20}/> الموقع التعريفي</a><div className="work-sidebar-note">قُرب · مساحة العمل</div></div>
   </aside>
-  <AnimatePresence>{menu&&<motion.button initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} aria-label="إغلاق القائمة" className="work-scrim" onClick={()=>setMenu(false)}/>}</AnimatePresence>
-  <div className="work-main"><header className="work-topbar"><div className="work-topbar-name"><button className="work-mobile-menu" aria-label="فتح القائمة" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Stamp id="menu" size={23}/></button><span className="work-path">مساحة العمل <span> / </span><b>{active==='dashboard'?'نظرة عامة':'الكاشير'}</b></span></div><div className="work-topbar-actions"><span className={'work-env '+(training?'training':'')}><i/>{training?'وضع التدريب':'مساحة المتجر'}</span><a className="work-avatar" href="/preview/auth/" aria-label="الحساب"><Stamp id="store" size={19}/></a></div></header>
-  <motion.div className="work-content" initial={{opacity:0,y:16,filter:'blur(5px)'}} animate={{opacity:1,y:0,filter:'blur(0px)'}} transition={{duration:.5,ease:[.22,1,.36,1]}}><div className="work-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{actions&&<div className="work-page-actions">{actions}</div>}</div>{children}</motion.div></div>
+  <div className="work-main"><header className="work-topbar"><div className="work-topbar-name"><button className="work-mobile-menu" aria-label="فتح القائمة" onClick={()=>window.dispatchEvent(new Event('qurb:open-menu'))}><Stamp id="menu" size={23}/></button><span className="work-path">مساحة العمل <span> / </span><b>{{dashboard:'نظرة عامة',cashier:'الكاشير',customers:'العملاء',notifications:'الإشعارات',analytics:'التحليلات والتقارير',automations:'الرسائل التلقائية',design:'التصميم',branches:'الفروع',staff:'الموظفون والصلاحيات','scan-log':'سجل المسح',settings:'الإعدادات',billing:'الاشتراك والفوترة',profile:'الملف الشخصي',studio:'استوديو البطاقات',wallet:'محفظة العميل'}[active]||title}</b></span></div><div className="work-topbar-actions"><span className={'work-env '+(training?'training':'')}><i/>{training?'وضع التدريب':'مساحة المتجر'}</span><a className="work-avatar" href="/profile/" aria-label="الملف الشخصي"><Stamp id="store" size={19}/></a></div></header>
+  <div style={{paddingInline:'clamp(14px,3vw,34px)'}}>{trial!==null&&<div role="status" style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',justifyContent:'space-between',margin:'14px 0 0',padding:'12px 16px',borderRadius:16,color:'#123d2e',background:'linear-gradient(145deg,rgba(215,240,165,.75),rgba(255,255,255,.55))',border:'1px solid rgba(18,61,46,.18)',backdropFilter:'blur(16px) saturate(150%)',boxShadow:'inset 0 1px 0 rgba(255,255,255,.8),0 14px 34px rgba(18,61,46,.12)'}}><span><b>{trial>0?'باقي '+trial+' يوم من تجربتك المجانية (30 يوم).':'انتهت تجربتك المجانية.'}</b> <small>العدّاد محفوظ على هذا الجهاز بس (localStorage) لحد ما يرتبط الحساب بالخادم.</small></span><span style={{display:'flex',gap:8}}><a className="work-btn primary" href="/billing/">رقّي اشتراكك</a><button type="button" className="work-btn secondary" onClick={dismissTrial} aria-label="إخفاء تنبيه التجربة لليوم">إخفاء لليوم</button></span></div>}</div><motion.div className="work-content" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:.5,ease:[.22,1,.36,1]}}><div className="work-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{actions&&<div className="work-page-actions">{actions}</div>}</div>{children}</motion.div></div>
+
+  <MobileChrome active={active}/>
  </main></MotionConfig>
 }
-export const number=(value:number)=>new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(value);
-export const dateLabel=(value:number)=>new Intl.DateTimeFormat('ar',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(value);
+export const number=(value:number)=>new Intl.NumberFormat('ar-u-nu-latn',{maximumFractionDigits:2}).format(value);
+export const dateLabel=(value:number)=>new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(value);
 export const eventTitle:{[key:string]:string}={stamp:'إضافة ختم',points:'احتساب نقاط',redeem:'استبدال مكافأة',undo:'تراجع عن عملية'};
 export const eventIcon:{[key:string]:string}={stamp:'badge-check',points:'coins',redeem:'gift',undo:'timer-reset'};

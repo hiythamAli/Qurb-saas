@@ -3,23 +3,23 @@ import {motion} from 'framer-motion';
 import {qurbEase, qurbSpring} from './motion';
 
 const links = [
-  ['/preview/cashier/', 'الكاشير'],
-  ['/preview/wallet/', 'بطاقتي'],
-  ['/preview/studio/', 'الاستوديو'],
-  ['/preview/dashboard/', 'التقارير'],
+  ['/cashier/', 'الكاشير'],
+  ['/wallet/', 'بطاقتي'],
+  ['/studio/', 'الاستوديو'],
+  ['/dashboard/', 'التقارير'],
 ] as const;
 
 /** Shared chrome for auth / wallet (and future admin): glass header,
  *  staggered entrance, tactile nav press. */
-export function Shell({title, children}: {title: string; children: React.ReactNode}) {
+export function Shell({title, children, className=''}: {title: string; children: React.ReactNode; className?: string}) {
   return (
-    <main className="q-shell">
+    <main className={"q-shell "+className}>
       <motion.header
         initial={{opacity: 0, y: -14}}
         animate={{opacity: 1, y: 0}}
         transition={{duration: 0.5, ease: qurbEase}}
       >
-        <motion.a className="q-word" href="/preview/" whileTap={{scale: 0.96}} transition={qurbSpring}>
+        <motion.a className="q-word" href="/" whileTap={{scale: 0.96}} transition={qurbSpring}>
           قُرب
         </motion.a>
         <nav>

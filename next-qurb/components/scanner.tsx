@@ -1,16 +1,49 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-export function Scanner({onCode}:{onCode:(code:string)=>void}){
+export function Scanner({onCode,autoNext=true}:{onCode:(code:string)=>void,autoNext?:boolean}){
  const video=useRef<HTMLVideoElement>(null),callback=useRef(onCode);callback.current=onCode
- const [active,setActive]=useState(false),[message,setMessage]=useState('')
- useEffect(()=>{if(!active||!video.current)return;let stopped=false,controls:{stop:()=>void}|undefined,last='',seen=0
- import('@zxing/browser').then(async({BrowserQRCodeReader})=>{
-  if(stopped||!video.current)return
-  controls=await new BrowserQRCodeReader().decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:640}},audio:false},video.current,result=>{
-   const code=result?.getText();if(!stopped&&code&&(code!==last||Date.now()-seen>4000)){last=code;seen=Date.now();callback.current(code)}
-  });if(stopped)controls.stop()
- }).catch(()=>{if(!stopped){setMessage('تعذّر فتح الكاميرا. اسمح باستخدامها أو أدخل كود البطاقة.');setActive(false)}})
- return ()=>{stopped=true;controls?.stop()}
- },[active])
- return <div><button onClick={()=>{setMessage('');setActive(!active)}}>{active?'إغلاق الكاميرا':'فتح الكاميرا للمسح المتتابع'}</button>{active&&<video ref={video} playsInline muted/>}<p role="status">{message}</p></div>
+ const auto=useRef(autoNext);auto.current=autoNext
+ const controls=useRef<{stop:()=>void}|undefined>(undefined),stream=useRef<MediaStream|undefined>(undefined)
+ const [active,setActive]=useState(false),[starting,setStarting]=useState(false),[message,setMessage]=useState(''),[preview,setPreview]=useState('')
+ function stop(){controls.current?.stop();controls.current=undefined;stream.current?.getTracks().forEach(t=>t.stop());stream.current=undefined;if(video.current)video.current.srcObject=null;setActive(false);setStarting(false)}
+ useEffect(()=>()=>stop(),[])
+ async function start(){
+  setMessage('');setPreview('')
+  if(!window.isSecureContext){setMessage('الكاميرا بتشتغل بس على رابط آمن (https). افتح الموقع بالرابط الرسمي، أو ارفع صورة البطاقة.');return}
+  if(!navigator.mediaDevices?.getUserMedia){setMessage('هالمتصفح ما بيدعم الكاميرا. ارفع صورة البطاقة أو أدخل الكود يدويًا.');return}
+  setStarting(true);setActive(true)
+  try{
+   const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+   stream.current=s
+   const v=video.current;if(!v)throw new Error('no-video')
+   v.srcObject=s;v.setAttribute('playsinline','true');await v.play()
+   const {BrowserQRCodeReader}=await import('@zxing/browser')
+   let last='',seen=0
+   controls.current=await new BrowserQRCodeReader().decodeFromVideoElement(v,result=>{
+    const code=result?.getText()
+    if(code&&(code!==last||Date.now()-seen>4000)){last=code;seen=Date.now();callback.current(code);if(!auto.current){setMessage('انقرأت البطاقة، وسكّرت الكاميرا.');stop()}}
+   })
+   setStarting(false);setMessage('وجّه الكاميرا على QR البطاقة…')
+  }catch(e){
+   const name=(e as Error)?.name||''
+   stop()
+   setMessage(name==='NotAllowedError'?'ما انسمح للكاميرا. اسمح فيها من إعدادات المتصفح وجرّب تاني، أو ارفع صورة البطاقة.'
+    :name==='NotFoundError'||name==='OverconstrainedError'?'ما لقينا كاميرا بهالجهاز. ارفع صورة البطاقة أو أدخل الكود يدويًا.'
+    :'تعذّر فتح الكاميرا. جرّب تاني، أو ارفع صورة البطاقة، أو أدخل كود العميل يدويًا.')
+  }
+ }
+ async function fromImage(file:File){
+  const url=URL.createObjectURL(file);setPreview(url);setMessage('جارٍ قراءة QR من الصورة…')
+  try{const {BrowserQRCodeReader}=await import('@zxing/browser');const result=await new BrowserQRCodeReader().decodeFromImageUrl(url);callback.current(result.getText());setMessage('انقرأ الكود من الصورة.')}
+  catch{setMessage('ما قدرنا نقرأ QR من هاي الصورة. جرّب صورة أوضح، أو أدخل رقم/كود العميل يدويًا تحت.')}
+ }
+ return <div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:8,justifyContent:'center'}}>
+   <button type="button" className="work-btn primary" disabled={starting} onClick={()=>active?stop():void start()}>{starting?'جارٍ فتح الكاميرا…':active?'إغلاق الكاميرا':'📷 فتح الكاميرا للمسح'}</button>
+   <label className="work-btn secondary" style={{cursor:'pointer'}}>رفع صورة بطاقة<input type="file" accept="image/*" aria-label="رفع صورة بطاقة لقراءة QR" style={{display:'none'}} onChange={e=>{const f=e.target.files?.[0];if(f)void fromImage(f);e.target.value=''}}/></label>
+  </div>
+  <video ref={video} playsInline muted style={{display:active?'block':'none',width:'100%',borderRadius:12,marginTop:10}}/>
+  {preview&&!active&&<img src={preview} alt="صورة البطاقة المرفوعة" style={{width:'100%',maxHeight:220,objectFit:'contain',borderRadius:12,marginTop:10}}/>}
+  <p role="status">{message}</p>
+ </div>
 }

@@ -25,8 +25,8 @@ export function AppMotion({children}: {children: ReactNode}) {
     <MotionConfig reducedMotion={eco ? 'always' : 'user'} transition={qurbSpring}>
       <motion.div
         key={pathname}
-        initial={{opacity: 0, y: 14, filter: 'blur(6px)'}}
-        animate={{opacity: 1, y: 0, filter: 'blur(0px)'}}
+        initial={{opacity: 0, y: 14}}
+        animate={{opacity: 1, y: 0}}
         transition={{duration: 0.45, ease: qurbEase}}
       >
         {children}

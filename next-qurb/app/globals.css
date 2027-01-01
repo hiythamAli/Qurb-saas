@@ -22,3 +22,37 @@
 .q-ticket-v2 .q-ticket-stub:before,.q-ticket-v2 .q-ticket-stub:after{background:transparent;box-shadow:inset 0 0 0 1px #10201814;top:-8px}.q-ticket-v2 .q-ticket-stub:before{left:-7px}.q-ticket-v2 .q-ticket-stub:after{right:-7px}.q-ticket-v2 .q-stub-title{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700}.q-ticket-v2 .q-stub-copy small{font-size:11px;line-height:1.3;color:#102018aa}.q-ticket-v2 .q-barcode{width:33%;height:29px}.q-ticket-v2.torn .q-ticket-stub{outline:none;box-shadow:0 8px 18px #0002}
 .q-pattern-grid .q-ticket-head{background-image:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px);background-size:22px 22px}.q-pattern-linen .q-ticket-head{background-image:repeating-linear-gradient(45deg,#fff1 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,#fff1 0 1px,transparent 1px 6px)}
 @media print{.q-ticket-v2{box-shadow:none}.q-ticket-v2 .q-ticket-head{min-height:65px;padding:10px}.q-ticket-v2 .q-ticket-title{margin-top:7px}.q-ticket-v2 .q-ticket-title strong{font-size:17px}.q-ticket-v2 .q-ticket-middle{padding:8px}.q-ticket-v2 .q-ticket-stub{padding:8px;min-height:35px}.q-ticket-v2 .q-seal svg{width:16px;height:16px}.q-ticket-v2 .q-stamps{margin:5px 0;gap:3px}.q-ticket-v2 .q-ticket-mark{height:27px;width:27px}.q-ticket-v2 .q-ticket-id small{display:none}}
+
+/* Global mobile overlap guards */
+html,body{overflow-x:clip;max-width:100%}
+img,svg,video,canvas{max-width:100%}
+@media(max-width:800px){
+ .q-fields-grid{grid-template-columns:minmax(0,1fr)}
+ .q-demo-fields{grid-template-columns:minmax(0,1fr)}
+ .q-studio{padding-inline:14px}
+ .q-panel,.q-preview{padding:18px}
+ .q-hero h1{font-size:clamp(44px,14vw,65px)}
+ .q-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .q-sectionhead h2,.q-features h2{font-size:clamp(28px,8vw,40px)}
+ input,select,textarea{font-size:16px}
+}
+
+/* Numbers: always LTR-isolated, tabular — never reversed inside RTL text */
+bdi,.q-num{unicode-bidi:isolate}
+bdi[dir="ltr"],.q-num,[dir="ltr"]{font-variant-numeric:tabular-nums lining-nums}
+
+/* Premium sliders (all pages) */
+body input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:38px;margin:0;padding:0;background:transparent;border:0;cursor:pointer;--fill:50%;--range-track:rgba(18,61,46,.16);--range-fill:linear-gradient(90deg,#9db56c,#d7f0a5);touch-action:pan-y}
+body input[type="range"]::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(to left,#d7f0a5 0,var(--fill),var(--range-track) var(--fill));box-shadow:inset 0 1px 3px rgba(18,61,46,.28),inset 0 0 0 1px rgba(18,61,46,.10),0 1px 0 rgba(255,255,255,.25)}
+body input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;border:3px solid #123d2e;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#eef7d8 42%,#d7f0a5 100%);box-shadow:0 6px 16px rgba(18,61,46,.38),inset 0 1px 0 #fff,inset 0 -3px 6px rgba(18,61,46,.18);transition:transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s}
+body input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.1)}
+body input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.18);box-shadow:0 4px 10px rgba(18,61,46,.4),0 0 0 9px rgba(215,240,165,.32),inset 0 1px 0 #fff}
+body input[type="range"]:focus-visible{outline:none}
+body input[type="range"]:focus-visible::-webkit-slider-thumb{box-shadow:0 6px 16px rgba(18,61,46,.38),0 0 0 5px rgba(215,240,165,.75),inset 0 1px 0 #fff}
+body input[type="range"]::-moz-range-track{height:10px;border-radius:999px;background:var(--range-track);box-shadow:inset 0 1px 3px rgba(18,61,46,.28)}
+body input[type="range"]::-moz-range-progress{height:10px;border-radius:999px;background:linear-gradient(90deg,#9db56c,#d7f0a5)}
+body input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:3px solid #123d2e;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#eef7d8 42%,#d7f0a5 100%);box-shadow:0 6px 16px rgba(18,61,46,.38),inset 0 1px 0 #fff;transition:transform .16s}
+body input[type="range"]:active::-moz-range-thumb{transform:scale(1.15)}
+.q3-dark input[type="range"],.q-preview input[type="range"],.qs-phone input[type="range"]{--range-track:rgba(255,255,255,.20)}
+@media (prefers-reduced-motion:reduce){body input[type="range"]::-webkit-slider-thumb{transition:none}}
+body input[type="range"]{border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}

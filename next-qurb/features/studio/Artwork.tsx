@@ -2,19 +2,24 @@
 import type {CSSProperties} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {type Design,type Lang,tr,types,templates} from './catalog';
+import {stampIcons} from './stamp-icons';
 
 export function Stamp({id,size=22}:{id:string;size?:number}){
- return <svg className="q-symbol" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={'/preview/brand/stamps.svg#'+id}/></svg>;
+ const inner=stampIcons[id]||stampIcons.sparkles||'<circle cx="12" cy="12" r="9"/>';
+ return <svg className="q-symbol" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:inner}}/>;
+}
+export function QurbMark({size=43}:{size?:number}){
+ return <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{flex:'none',display:'block'}}><rect width="64" height="64" rx="15" fill="#123d2e"/><g fill="none" stroke="#d7f0a5" strokeWidth="3.3"><rect x="11" y="11" width="42" height="42" rx="8"/><rect x="18.5" y="18.5" width="27" height="27" rx="6"/><rect x="26" y="26" width="12" height="12" rx="3.6"/></g></svg>;
 }
 function contrast(hex:string){const rgb=hex.match(/^#([a-f0-9]{6})$/i)?.[1];if(!rgb)return '#fff';const c=[0,2,4].map(i=>parseInt(rgb.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]>.179?'#102018':'#fff'}
 export function Ticket({design:d,lang='ar',count=0,cut=false,compact=false,serial,qr,couponHidden=false}:{design:Design;lang?:Lang;count?:number;cut?:boolean;compact?:boolean;serial?:string;qr?:string;couponHidden?:boolean}){
  const template=templates.find(x=>x.id===d.template)||templates[0],reduced=useReducedMotion();
- const ar=lang==='ar',n=(value:number)=>new Intl.NumberFormat(ar?'ar-EG':'en').format(value),filled=Math.max(0,Math.min(count,d.goal)),ready=filled===d.goal,detached=cut&&ready;
+ const ar=lang==='ar',n=(value:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en').format(value),filled=Math.max(0,Math.min(count,d.goal)),ready=filled===d.goal,detached=cut&&ready;
  const style={'--ticket-ink':d.color,'--ticket-paper':template.paper,'--accent':template.accent,'--ticket-contrast':contrast(d.color),'--progress':filled/d.goal*100+'%','--stamp-cols':d.goal===6?3:d.goal===8?4:d.goal===12?6:5} as CSSProperties;
  return <article className={'q-ticket q-ticket-v2 q-pattern-'+d.pattern+(detached?' torn':'')+(compact?' compact':'')} style={style} dir={ar?'rtl':'ltr'}>
   <div className="q-ticket-head">
-   {d.pattern==='original'&&<img className="q-ticket-art" src={'/preview/tickets/'+template.id+'.svg'} alt="" decoding="async"/>}
-   <div className="q-ticket-overlay"/><div className="q-ticket-id"><span className="q-ticket-mark">{d.logo?<img src={d.logo} alt=""/>:d.mark==='nest'?<img src="/preview/brand/qurb-mark.svg" alt=""/>:d.mark==='stamp'?<Stamp id={d.stamp} size={23}/>:Array.from(d.name.trim())[0]}</span><span>{d.name}<small>{ar?'برنامج الولاء':'Loyalty program'}</small></span></div>
+   {d.pattern==='original'&&<img className="q-ticket-art" src={'/tickets/'+template.id+'.svg'} alt="" decoding="async"/>}
+   <div className="q-ticket-overlay"/><div className="q-ticket-id"><span className="q-ticket-mark">{d.logo?<img src={d.logo} alt=""/>:d.mark==='nest'?<QurbMark size={43}/>:d.mark==='stamp'?<Stamp id={d.stamp} size={23}/>:Array.from(d.name.trim())[0]}</span><span>{d.name}<small>{ar?'برنامج الولاء':'Loyalty program'}</small></span></div>
    <div className="q-ticket-title"><strong>{d.reward}</strong><small>{tr(types[d.type],lang)} · {ar?'تذكرة رقمية':'Digital ticket'}</small></div>
   </div>
   <div className="q-ticket-middle">

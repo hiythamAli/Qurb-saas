@@ -7,3 +7,82 @@
 @media(max-width:1100px){.work-app{grid-template-columns:204px minmax(0,1fr)}.work-sidebar{padding:22px 11px}.work-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.work-dashboard-grid{grid-template-columns:1fr}.work-page-heading{align-items:start}.work-page-actions{justify-content:flex-end}.work-chart-bars{gap:12px}}
 @media(max-width:760px){.work-app{display:block}.work-sidebar{display:none;position:fixed;inset:0 0 0 auto;width:245px;height:100dvh}.work-sidebar.open{display:flex}.work-scrim{display:block;position:fixed;inset:0;background:#0006;z-index:29;border:0}.work-mobile-menu{display:grid;place-items:center;min-height:44px;width:44px;border:1px solid var(--w-line);border-radius:10px;background:var(--w-paper);color:var(--w-ink)}.work-path{display:none}.work-topbar{padding:0 14px;height:60px}.work-content{padding:21px 14px 90px;gap:16px}.work-page-heading,.work-toolbar{display:grid;gap:12px}.work-page-heading h1{font-size:29px}.work-page-actions{justify-content:start}.work-welcome{padding:23px;min-height:auto}.work-welcome-ticket{display:none}.work-welcome h2{font-size:31px}.work-welcome p{font-size:15px}.work-kpis{gap:9px}.work-stat{padding:15px;gap:6px;border-radius:12px}.work-stat strong{font-size:33px}.work-stat small{font-size:12px}.work-panel{padding:16px;border-radius:13px}.work-panel-head{margin-bottom:15px}.work-panel-head h2{font-size:20px}.work-panel-head .work-btn{font-size:13px!important;padding:8px 10px}.work-periods{width:100%}.work-periods button{flex:1}.work-cashier-grid{grid-template-columns:1fr}.work-reward-actions .work-btn{padding:10px 9px;font-size:14px!important}.work-cashier-stamps>span{height:40px}.work-form-grid{grid-template-columns:1fr}.work-chart-bars{gap:6px}.work-bar-column:nth-child(even) small{display:none}.work-connect{align-items:start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.work-scan-graphic>span{animation:none}}
+
+/* Mobile bottom navigation + overlap fixes */
+.work-bottomnav{display:none}
+@media(max-width:760px){
+ .work-bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;background:#102d21f2;color:#c6d6c8;border:1px solid #d7f0a533;border-radius:20px;padding:8px 6px;backdrop-filter:blur(18px) saturate(150%);box-shadow:0 18px 44px #102d2155,inset 0 1px 0 #d7f0a544}
+ .work-bottomnav a,.work-bottomnav button{display:grid;justify-items:center;gap:3px;padding:7px 2px;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;font-weight:700;border-radius:14px;text-decoration:none;min-height:52px}
+ .work-bottomnav a.active,.work-bottomnav button.active{background:#d7f0a5;color:#123d2e}
+ .work-bottomnav a.center{background:#d7f0a526;color:#d7f0a5}
+ .work-bottomnav a.center.active{background:#d7f0a5;color:#123d2e}
+ .work-content{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+ .work-sidebar{width:min(84vw,300px);overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+.work-app img{max-width:100%;height:auto}
+.work-app{overflow-x:clip}
+.work-main,.work-content,.work-panel,.qs-grid>*,.qs-stack>*{min-width:0}
+.work-page-heading>div{min-width:0}
+.work-panel-head{flex-wrap:wrap}
+.qs-badge{white-space:normal;text-align:center}
+@media(max-width:760px){
+ .qs-grid{grid-template-columns:minmax(0,1fr)}
+ .qs-segments{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qs-segments button{padding:12px}
+ .qs-customer-tools .work-search{min-width:0;flex:1 1 100%}
+ .qs-sort{flex:1}.qs-sort select{min-width:0;width:100%}
+ .work-table{min-width:420px}
+ .work-page-actions{width:100%}
+ .work-page-actions .work-btn{flex:1}
+ .qs-funnel-row{grid-template-columns:88px minmax(0,1fr) 40px}
+ .qs-phone{padding:18px}
+ .work-welcome{padding:20px}
+ .work-toolbar .work-periods{overflow-x:auto}
+}
+
+/* ===== Mobile UX (Nuqtaty-style): fixed full-width bottom nav always
+   visible, sidebar hidden — drawer only from menu button. Simple,
+   clear, centered. Appended last = authoritative on mobile. ===== */
+.q-mobile-chrome{display:none}
+@media(max-width:760px){
+ .q-mobile-chrome{display:block}
+ /* desktop sidebar never shows on mobile */
+ .work-app .work-sidebar{display:none!important}
+ .work-app{display:block;overflow-x:clip}
+ /* sticky simple topbar */
+ .work-topbar{position:sticky;top:0;z-index:60;height:58px;padding:0 14px;background:var(--w-paper);border-bottom:1px solid var(--w-line)}
+ .work-mobile-menu{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--w-line);border-radius:12px;background:var(--w-paper);color:var(--w-ink)}
+ .work-env{display:none}
+ /* centered, simple content */
+ .work-content{max-width:640px;margin-inline:auto;padding:20px 16px calc(104px + env(safe-area-inset-bottom));gap:16px}
+ .work-page-heading{display:grid;justify-items:center;text-align:center;gap:10px}
+ .work-page-heading h1{font-size:27px}
+ .work-page-actions{justify-content:center;width:100%}
+ .work-panel{border-radius:16px;padding:18px}
+ body:has(.q-mobile-chrome) .q-studio{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+ body:has(.q-mobile-chrome) .q-mode{bottom:calc(92px + env(safe-area-inset-bottom))}
+ /* fixed bottom nav: full width, glued to bottom, always visible */
+ .q-mobile-chrome .work-bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;width:100%;z-index:90;margin:0;border:0;border-top:1px solid #dfe4d9;border-radius:0;background:#fffefa;color:#647367;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px #123d2e14;backdrop-filter:none}
+ .q-mobile-chrome .work-bottomnav a,.q-mobile-chrome .work-bottomnav button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:54px;padding:4px 2px;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;font-weight:700;border-radius:12px;text-decoration:none}
+ .q-mobile-chrome .work-bottomnav .q-nav-ico{display:grid;place-items:center;width:44px;height:30px;border-radius:999px}
+ .q-mobile-chrome .work-bottomnav a.active,.q-mobile-chrome .work-bottomnav button.active{background:transparent;color:#123d2e}
+ .q-mobile-chrome .work-bottomnav a.active .q-nav-ico,.q-mobile-chrome .work-bottomnav button.active .q-nav-ico{background:#d7f0a5}
+ .q-mobile-chrome .work-bottomnav a.center{color:#123d2e}
+ .q-mobile-chrome .work-bottomnav a.center .q-nav-ico{width:52px;height:52px;margin-top:-26px;border-radius:50%;background:#123d2e;color:#d7f0a5;border:4px solid #fffefa;box-shadow:0 10px 24px #123d2e40}
+ .q-mobile-chrome .work-bottomnav a.center.active .q-nav-ico{background:#123d2e;color:#d7f0a5}
+ /* drawer: hidden off-canvas until menu opens it */
+ .q-drawer-scrim{position:fixed;inset:0;z-index:95;border:0;background:#0b1a1466;opacity:0;pointer-events:none;transition:opacity .28s ease}
+ .q-drawer-scrim.show{opacity:1;pointer-events:auto}
+ .q-drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:100;width:min(84vw,310px);display:flex;flex-direction:column;gap:18px;padding:20px 16px calc(20px + env(safe-area-inset-bottom));background:#102d21;color:#ecf3e7;overflow-y:auto;transform:translateX(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);box-shadow:-18px 0 44px #0b1a1440;visibility:hidden}
+ .q-drawer.open{transform:translateX(0);visibility:visible}
+ .q-drawer-head{display:flex;align-items:center;justify-content:space-between}
+ .q-drawer-brand{display:flex;align-items:center;gap:10px;font-size:28px;color:#ecf3e7;text-decoration:none}
+ .q-drawer-close{width:42px;height:42px;border:1px solid #ffffff2a;border-radius:12px;background:transparent;color:#ecf3e7;font-size:17px}
+ .q-drawer nav{display:grid;gap:5px}
+ .q-drawer nav a,.q-drawer-foot a{display:flex;align-items:center;gap:12px;min-height:49px;padding:10px 13px;border-radius:12px;color:#c6d6c8;font-size:15px;font-weight:700;text-decoration:none}
+ .q-drawer nav a.active{background:#d7f0a5;color:#123d2e}
+ .q-drawer-foot{margin-top:auto;display:grid;gap:5px;border-top:1px solid #ffffff1b;padding-top:14px}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){
+ .q-drawer,.q-drawer-scrim{transition:none}
+}

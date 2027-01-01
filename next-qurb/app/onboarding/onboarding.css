@@ -1,0 +1,60 @@
+/* Onboarding — Qurb Liquid Glass identity */
+.ob-app{min-height:100dvh;background:radial-gradient(900px 500px at 85% -10%,#d7f0a566,transparent 60%),linear-gradient(170deg,#f4f6ec,#eef1e2 55%,#e6ecd8);color:#14251b;padding:22px max(4vw,18px) 40px;font-family:inherit}
+.ob-head{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1060px;margin:auto;flex-wrap:wrap}
+.ob-brand{display:flex;align-items:center;gap:10px;font-size:28px;color:#123d2e;text-decoration:none}
+.ob-steps{display:flex;gap:8px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.ob-steps li{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#ffffffa8;border:1px solid #123d2e1f;font-weight:700;color:#5b6f60;backdrop-filter:blur(12px)}
+.ob-steps li span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e3ead2;color:#31594d;font-size:13px}
+.ob-steps li.now{color:#123d2e;border-color:#123d2e55}.ob-steps li.now span{background:#123d2e;color:#d7f0a5}
+.ob-steps li.done span{background:#d7f0a5;color:#123d2e}
+.ob-skip{color:#31594d;font-weight:700}
+.ob-body{max-width:1060px;margin:34px auto 0}
+.ob-body h1{font-size:clamp(30px,4.5vw,44px);color:#123d2e;margin:0 0 8px}
+.ob-sub{color:#4c6152;font-size:17px;margin:0 0 24px;max-width:640px;line-height:1.7}
+.ob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.ob-grid button{display:grid;justify-items:center;gap:9px;padding:20px 10px;border-radius:16px;border:1px solid #123d2e22;background:#ffffffb8;color:#31594d;font:inherit;font-weight:700;cursor:pointer;backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 #fff,0 12px 28px #123d2e12;transition:transform .18s,border-color .18s,background .18s}
+.ob-grid button:hover{transform:translateY(-3px)}
+.ob-grid button.picked{background:#123d2e;color:#d7f0a5;border-color:#123d2e}
+.ob-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ob-fields.two{grid-template-columns:1fr 1fr}
+.ob-app label{display:grid;gap:7px;font-weight:700;color:#123d2e}
+.ob-app label small{font-weight:400;color:#5b6f60}
+.ob-app input,.ob-app select{min-height:48px;border:1px solid #123d2e2b;border-radius:12px;padding:11px 14px;background:#fffefa;color:#14251b;font:inherit;width:100%}
+.ob-split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:26px;align-items:start}
+.ob-controls{display:grid;gap:18px;background:#ffffffa8;border:1px solid #123d2e1f;border-radius:20px;padding:22px;backdrop-filter:blur(16px) saturate(150%);box-shadow:inset 0 1px 0 #fff,0 18px 40px #123d2e14}
+.ob-kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ob-kinds button{display:grid;gap:6px;justify-items:start;text-align:start;padding:16px;border-radius:15px;border:1px solid #123d2e22;background:#fffefa;color:#31594d;font:inherit;cursor:pointer;transition:transform .18s}
+.ob-kinds button:hover{transform:translateY(-2px)}.ob-kinds button b{font-size:18px;color:#123d2e}.ob-kinds button small{color:#5b6f60;line-height:1.6}
+.ob-kinds button.picked{background:#123d2e;color:#d7f0a5}.ob-kinds button.picked b{color:#fff}.ob-kinds button.picked small{color:#cfe0cb}
+.ob-label{display:block;margin-bottom:9px;color:#123d2e}
+.ob-colors{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.ob-colors>button{width:40px;height:40px;border-radius:12px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff88,0 8px 18px #123d2e22}
+.ob-colors>button.picked{border-color:#d7f0a5;outline:2px solid #123d2e}
+.ob-custom{display:flex!important;align-items:center;gap:7px;font-size:14px}.ob-custom input{width:44px;height:40px;padding:2px;min-height:40px}
+.ob-icons{display:flex;gap:8px;flex-wrap:wrap}
+.ob-icons button{width:46px;height:46px;border-radius:12px;border:1px solid #123d2e22;background:#fffefa;color:#31594d;display:grid;place-items:center;cursor:pointer}
+.ob-icons button.picked{background:#d7f0a5;color:#123d2e;border-color:#123d2e}
+.ob-phone{position:sticky;top:24px}
+.ob-card{border-radius:24px;color:#f6f4ea;padding:24px;box-shadow:inset 0 1px 0 #d7f0a566,0 28px 56px #102d2140;min-height:250px;display:grid;align-content:start;gap:18px}
+.ob-card-head{display:flex;align-items:center;gap:12px}.ob-card-head>span{width:48px;height:48px;border-radius:14px;background:#d7f0a5;color:#123d2e;display:grid;place-items:center}
+.ob-card-head div{flex:1;display:grid}.ob-card-head b{font-size:21px}.ob-card-head small{color:#d7e5d7}.ob-card-head em{font-style:normal;color:#d7f0a5;font-weight:700}
+.ob-stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.ob-stamps span{height:52px;border-radius:13px;border:1.5px dashed #d7f0a577;color:#d7f0a580;display:grid;place-items:center}
+.ob-stamps span.filled{background:#d7f0a5;color:#123d2e;border:0}
+.ob-points{display:grid;gap:4px}.ob-points b{font-size:52px;line-height:1}.ob-points small{color:#d7e5d7}
+.ob-points div{height:12px;border-radius:999px;background:#ffffff2b;overflow:hidden;margin-top:8px}.ob-points i{display:block;height:100%;background:#d7f0a5;border-radius:999px}
+.ob-card p{margin:0;color:#eef3e6;line-height:1.7}
+.ob-preview-note{display:block;margin-top:12px;color:#5b6f60;text-align:center}
+.ob-stand{display:grid;gap:16px;justify-items:center}
+.ob-stand-card{background:#fffefa;border:3px solid #123d2e;border-radius:24px;padding:28px 24px;text-align:center;display:grid;justify-items:center;gap:10px;max-width:380px;width:100%;box-shadow:0 24px 50px #123d2e22}
+.ob-stand-logo{width:56px;height:56px;border-radius:16px;color:#d7f0a5;display:grid;place-items:center}
+.ob-stand-card h2{margin:0;color:#123d2e;font-size:27px}.ob-stand-card p{margin:0;color:#4c6152}
+.ob-stand-card img{border-radius:14px}.ob-stand-card small{color:#5b6f60;word-break:break-all}.ob-stand-card em{font-style:normal;font-weight:700;color:#31594d}
+.ob-qr-wait{width:220px;height:220px;display:grid;place-items:center;color:#5b6f60}
+.ob-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ob-done{display:flex;gap:14px;align-items:center;background:#d7f0a5;color:#123d2e;border-radius:16px;padding:18px;margin-top:24px;flex-wrap:wrap}
+.ob-done div{flex:1;min-width:220px}.ob-done p{margin:3px 0 0}
+.ob-msg{max-width:1060px;margin:20px auto 0;background:#f8e5df;color:#8d3524;border:1px solid #e9b7a8;border-radius:12px;padding:13px 16px;font-weight:700}
+.ob-foot{max-width:1060px;margin:28px auto 0;display:flex;justify-content:space-between;gap:14px}
+@media(max-width:820px){.ob-split{grid-template-columns:1fr}.ob-phone{position:relative;top:auto}.ob-kinds{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}.ob-stand-card,.ob-stand-card *{visibility:visible}.ob-stand-card{position:absolute;inset:40px auto auto 50%;transform:translateX(50%)}}

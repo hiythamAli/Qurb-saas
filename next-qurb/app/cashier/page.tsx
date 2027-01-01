@@ -3,6 +3,7 @@ import {useEffect,useState,useRef} from 'react';
 import {AnimatePresence,motion} from 'framer-motion';
 import {WorkspaceShell,number,dateLabel,eventTitle,eventIcon} from '@/components/workspace-shell';
 import {Scanner} from '@/components/scanner';
+import {defaultAntiSpam,antiSpamLabels} from '@/lib/antispam';
 import {Stamp} from '@/features/studio/Artwork';
 import {members,act,demoEntries,balance} from '@/lib/demo';
 import {configured} from '@/lib/cloud';
@@ -10,12 +11,14 @@ import {service} from '@/lib/service';
 import {pending,enqueue,connectStation,sync,type Station,type Pending} from '@/lib/queue';
 import {read} from '@/lib/local';
 import {rules,type Entry, type Kind} from '@/features/loyalty/core';
+import '../workspace-sections.css';
 
 export default function Cashier(){
- const [list,setList]=useState<Entry[]>([]),[card,cardSet]=useState('Q-4101'),[search,find]=useState(''),[quantity,qty]=useState(1),[amount,cost]=useState('5'),[message,msg]=useState(''),[error,setError]=useState(false),[online,net]=useState(true),[busy,wait]=useState(false),[station,stationSet]=useState<Station>(),[queue,setQueue]=useState<Pending[]>([]),[mode,setMode]=useState<'stamp'|'points'>('stamp'),[clock,setClock]=useState(0),[loaded,setLoaded]=useState(false),lock=useRef(false);
+ const [list,setList]=useState<Entry[]>([]),[card,cardSet]=useState('Q-4101'),[search,find]=useState(''),[quantity,qty]=useState(1),[amount,cost]=useState('5'),[message,msg]=useState(''),[error,setError]=useState(false),[online,net]=useState(true),[busy,wait]=useState(false),[station,stationSet]=useState<Station>(),[queue,setQueue]=useState<Pending[]>([]),[mode,setMode]=useState<'stamp'|'points'>('stamp'),[clock,setClock]=useState(0),[loaded,setLoaded]=useState(false),[autoNext,setAutoNext]=useState(true),[manual,setManual]=useState(''),lock=useRef(false);
  const training=!configured;
  async function flush(s:Station){await sync(s);setQueue(await pending(s))}
  useEffect(()=>{let active=true;setClock(Date.now());if(training)demoEntries().then(v=>{if(active){setList(v);setLoaded(true)}}).catch(()=>{if(active){setError(true);msg('تعذّر فتح سجل الجهاز')}});else{cardSet('');read<Station>('station').then(s=>{if(active&&s)stationSet(s)}).catch(()=>{if(active){setError(true);msg('تعذّر قراءة إعدادات الجهاز')}}).finally(()=>{if(active)setLoaded(true)});}
+ try{const v=localStorage.getItem('qurb/cashier-auto-next/v1');if(v!==null)setAutoNext(v==='1')}catch{}
  const network=()=>net(navigator.onLine);network();window.addEventListener('online',network);window.addEventListener('offline',network);return()=>{active=false;window.removeEventListener('online',network);window.removeEventListener('offline',network)}},[training]);
  useEffect(()=>{if(station){if(online)flush(station).catch(e=>{setError(true);msg(e.message)});else pending(station).then(setQueue).catch(e=>{setError(true);msg(e.message)})}},[station,online]);
  const member=members.find(m=>m.id===card),total=training?balance(list,card):0,available=Math.floor(total/rules.target),progress=available?rules.target:total%rules.target;
@@ -28,6 +31,10 @@ export default function Cashier(){
   if(navigator.vibrate&&document.documentElement.dataset.mode!=='eco')navigator.vibrate(40);
  }
  function select(code:string){cardSet(code);setError(false);msg('');setClock(Date.now())}
+ function toggleAutoNext(v:boolean){setAutoNext(v);try{localStorage.setItem('qurb/cashier-auto-next/v1',v?'1':'0')}catch{}}
+ function manualEntry(){const q=manual.trim();if(!q){setError(true);msg('اكتب رقم العميل أو كود البطاقة أولًا.');return}
+  if(training){const m=members.find(x=>x.id.toLowerCase()===q.toLowerCase()||x.last===q.replace(/\D/g,'')||x.name===q);if(!m){setError(true);msg('ما لقينا عميل بهالرقم/الكود في بطاقات التدريب.');return}select(m.id);msg('تم تحديد العميل يدويًا: '+m.name)}
+  else{select(q);msg('تم إدخال الكود يدويًا. راجعه قبل اعتماد العملية.')}}
  const pendingCount=queue.filter(i=>!i.error).length;
  const validAmount=Number.isFinite(Number(amount))&&Math.round(Number(amount)*100)>=(training?rules.unit:1);
  const canAct=loaded&&!busy&&(training?Boolean(member):Boolean(station&&card.trim()));
@@ -36,7 +43,15 @@ export default function Cashier(){
   <div className="work-notice"><Stamp id={training?'badge-check':'lock-keyhole'} size={20}/><span>{training?'وضع التدريب: البيانات محلية ولا تُحسب ضمن أرصدة العملاء الحقيقيين.':'تُعتمد الأرصدة بعد وصول العمليات إلى سجل المتجر. العمليات المعلّقة ليست أرصدة معتمدة.'}</span></div>
   {!training&&!station&&<section className="work-panel work-connect"><div><h2>ربط الجهاز بالفرع</h2><p>اربط الجهاز أولًا للوصول إلى عمليات هذا الفرع.</p></div><button className="work-btn primary" disabled={busy} onClick={()=>run(async()=>{const b=await service('bootstrap');const shop=b.merchants?.[0],branch=shop?.branches?.[0];if(!branch)throw Error('سجّل دخولك وأكمل إعداد الفرع');stationSet(await connectStation(shop.id,branch.id))})}>ربط الجهاز</button></section>}
   <div className="work-cashier-grid"><section className="work-panel work-lookup"><div className="work-panel-head"><div><h2>تحديد العميل</h2><p>امسح بطاقة أو ابحث عنها.</p></div><span className="work-panel-icon"><Stamp id="scan-line"/></span></div>
-   <div className="work-scan-area"><div className="work-scan-graphic" aria-hidden="true"><i/><i/><i/><i/><Stamp id="qr-code" size={59}/><span/></div><Scanner onCode={s=>{select(s);msg('تمت قراءة البطاقة')}}/></div>
+   <div className="work-scan-area"><div className="work-scan-graphic" aria-hidden="true"><i/><i/><i/><i/><Stamp id="qr-code" size={59}/><span/></div><Scanner autoNext={autoNext} onCode={s=>{select(s);msg(autoNext?'تمت قراءة البطاقة — جاهز للبطاقة اللي بعدها.':'تمت قراءة البطاقة.')}}/></div>
+<div style={{display:'grid',gap:10,marginTop:12}}>
+    <label className="qs-switch"><input type="checkbox" checked={autoNext} onChange={e=>toggleAutoNext(e.target.checked)}/><i/>مسح البطاقة التالية تلقائيًا</label>
+    <small>{autoNext?'الكاميرا بتضل مفتوحة وبتلقط البطاقة اللي بعدها لحالها.':'الكاميرا بتسكّر بعد كل بطاقة. الاختيار بينحفظ على هذا الجهاز.'}</small>
+    <form onSubmit={e=>{e.preventDefault();manualEntry()}} style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+     <input dir="ltr" value={manual} onChange={e=>setManual(e.target.value)} placeholder={training?'رقم العميل أو كود البطاقة — مثال 4101':'رقم العميل أو رمز البطاقة'} aria-label="إدخال رقم العميل أو كود البطاقة يدويًا" style={{flex:'1 1 200px'}}/>
+     <button type="submit" className="work-btn secondary">تحديد العميل يدويًا</button>
+    </form>
+   </div>
    {training?<><label className="work-search"><Stamp id="search" size={19}/><input value={search} onChange={e=>find(e.target.value)} placeholder="اسم العميل أو كود البطاقة" aria-label="بحث بالاسم أو كود البطاقة"/></label><div className="work-member-list">{members.filter(m=>(m.id+m.name).includes(search)).map((m,i)=><button key={m.id} className={m.id===card?'selected':''} aria-pressed={m.id===card} onClick={()=>select(m.id)}><span className={'work-customer-avatar tint-'+i}>{m.name[0]}</span><span><strong>{m.name}</strong><small dir="ltr">{m.id}</small></span><span className="work-member-end">{m.id===card?<Stamp id="badge-check" size={21}/>:<span dir="ltr">{number(balance(list,m.id))}</span>}</span></button>)}{!members.some(m=>(m.id+m.name).includes(search))&&<p className="work-empty">لا توجد بطاقة تطابق البحث.</p>}</div></>:<label>رمز البطاقة الموقّع<input dir="ltr" value={card} onChange={e=>select(e.target.value)} placeholder="امسح QR أو أدخل الرمز"/></label>}
   </section>
   <section className="work-panel work-transaction"><div className="work-panel-head"><div><h2>عملية الولاء</h2><p>{training?'أرصدتك التدريبية الحالية.':'تحقق من البطاقة قبل اعتماد العملية.'}</p></div><span className="work-panel-icon"><Stamp id="ticket"/></span></div>
@@ -51,5 +66,5 @@ export default function Cashier(){
   <section className="work-panel work-history"><div className="work-panel-head"><div><h2>{training?'آخر عمليات الكاشير':'طابور المزامنة'}</h2><p>{training?'سجل آخر ثماني عمليات تدريبية.':'حالة العمليات التي تنتظر الخادم أو تحتاج مراجعة.'}</p></div>{!training&&<button className="work-btn secondary" disabled={!station||!online||busy} onClick={()=>station&&run(()=>flush(station))}><Stamp id="timer-reset"/> مزامنة الآن</button>}</div>
    {training?<div className="work-table-wrap"><table className="work-table"><thead><tr><th>العميل</th><th>العملية</th><th>التغيير</th><th>التوقيت</th></tr></thead><tbody>{list.slice().sort((a,b)=>b.at-a.at).slice(0,8).map(e=><tr key={e.id}><td>{members.find(m=>m.id===e.member)?.name||e.member}</td><td><span className="work-history-kind"><Stamp id={eventIcon[e.kind]} size={18}/>{eventTitle[e.kind]}</span></td><td dir="ltr" className={e.delta>0?'work-positive':''}>{e.delta>0?'+':''}{number(e.delta)}</td><td>{dateLabel(e.at)}</td></tr>)}</tbody></table>{!list.length&&<p className="work-empty">لا توجد عمليات بعد.</p>}</div>:queue.length?<div className="work-table-wrap"><table className="work-table"><thead><tr><th>العملية</th><th>التوقيت</th><th>الحالة</th></tr></thead><tbody>{queue.map(e=><tr key={e.request_id}><td>{number(e.sequence)}</td><td>{dateLabel(new Date(e.happened_at).getTime())}</td><td>{e.error||'بانتظار الاعتماد'}</td></tr>)}</tbody></table></div>:<p className="work-empty">لا توجد عمليات معلّقة.</p>}
   </section>
- </WorkspaceShell>
+ <section className="work-panel"><div className="work-panel-head"><div><h2>الختم الذاتي محمي</h2><p>الزبون بيختم بنفسه، والنظام بيوقف السبام لحاله. إنت بس شوف الاستثناءات.</p></div></div><ul>{Object.values(antiSpamLabels).map(l=><li key={l}>{l}</li>)}<li>حد يومي: {defaultAntiSpam.dailyCap} ختم · انتظار {defaultAntiSpam.cooldownMinutes} دقيقة · نطاق {defaultAntiSpam.radiusMeters}م</li></ul></section></WorkspaceShell>
 }
